@@ -336,6 +336,76 @@ curl -s -X POST http://localhost:5000/api/safety/simulate-alert \
   }' | jq
 ```
 
+#### E. Test Mobile Session Flow (CS-B):
+```bash
+# Login returns an access token AND a refresh token
+curl -s -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"guest@example.com","password":"YourPassword123!"}' | jq
+
+# Use the access token
+TOKEN="<access_token>"
+REFRESH="<refresh_token>"
+
+# Rotate the refresh token (returns a NEW access token + refresh token)
+curl -s -X POST http://localhost:5000/api/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d "{\"refresh_token\":\"$REFRESH\"}" | jq
+
+# Revoke the session
+curl -s -X POST http://localhost:5000/api/auth/logout \
+  -H "Content-Type: application/json" \
+  -d "{\"refresh_token\":\"$REFRESH\"}" | jq
+```
+*Expected response*: `{ "success": true, "data": { "token": "...", "refresh_token": "...", "user": {...} } }`.
+
+#### F. Test Push Device Registration & Notification Count (CS-C):
+```bash
+# Register a device token (idempotent upsert)
+curl -s -X POST http://localhost:5000/api/devices \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"push_token":"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]","platform":"android","app_version":"1.0.0"}' | jq
+# Expected: { "success": true, "data": { "ok": true } }
+
+# Unread badge count
+curl -s http://localhost:5000/api/notifications/unread-count \
+  -H "Authorization: Bearer $TOKEN" | jq
+# Expected: { "success": true, "data": { "count": 0 } }
+
+# Unregister the token (logout / token rotation)
+curl -s -X DELETE "http://localhost:5000/api/devices/ExponentPushToken%5Bxxxxxxxxxxxxxxxxxxxxxx%5D" \
+  -H "Authorization: Bearer $TOKEN" | jq
+```
+
+#### G. Test Pagination & Availability Calendar (CS-D / CS-E):
+```bash
+# Paged farm search (max limit 50)
+curl -s "http://localhost:5000/api/farms?limit=10&offset=0&sort=rating" | jq '.count, .next_offset'
+
+# Month calendar for the mobile date picker
+curl -s "http://localhost:5000/api/farms/himalayan-organic-orchard/availability?month=2026-09" | jq
+# Expected: { "success": true, "data": { "month": "2026-09", "max_guests": N, "days": [ { "date": "2026-09-01", "status": "available", "price": 4500 }, ... ] } }
+```
+
+#### H. Test Incident Photo Upload (CS-F):
+```bash
+curl -s -X POST http://localhost:5000/api/uploads/photos \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "photo=@/path/to/evidence.jpg;type=image/jpeg" | jq
+# Expected: { "success": true, "data": { "photo_url": "...", "signed_url": "...", "width": 1200, "height": 900, "bytes": 245678, "captured_at": "2026-09-15T10:22:31.000Z" } }
+# The returned photo_url can be passed straight into POST /api/reports (photo_url field).
+```
+*Rejections*: non-image content type → `415`; missing `photo` field → `400`; file > 10 MB → `413`.
+
+#### I. Test Scheduler Liveness (CS-G):
+```bash
+curl -s http://localhost:5000/api/jobs/status \
+  -H "Authorization: Bearer <admin_token>" | jq
+# Expected: { "success": true, "data": { "running": true, "jobs": { "sachet_poll": { "last_run_at": "...", "last_ok_at": "...", "last_error": null, "runs": 3 }, ... } } }
+```
+*Note*: this endpoint is admin-only (`403` for guest/host, `401` anonymous).
+
 ---
 
 ### Step 5: Test the User Interface in the Browser

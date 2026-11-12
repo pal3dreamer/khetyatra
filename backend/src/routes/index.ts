@@ -10,6 +10,7 @@ import safetyRoutes from "./safetyRoutes.js";
 import notificationRoutes from "./notificationRoutes.js";
 import deviceRoutes from "./deviceRoutes.js";
 import uploadRoutes from "./uploadRoutes.js";
+import jobRoutes from "./jobRoutes.js";
 import { isLiveSupabaseConfigured } from "../config/supabase.js";
 
 const apiRouter = Router();
@@ -36,5 +37,6 @@ apiRouter.use("/safety", safetyRoutes);
 apiRouter.use("/notifications", notificationRoutes);
 apiRouter.use("/devices", deviceRoutes);
 apiRouter.use("/uploads", uploadRoutes);
+apiRouter.use("/jobs", jobRoutes);
 
 export default apiRouter;

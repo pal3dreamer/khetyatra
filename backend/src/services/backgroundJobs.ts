@@ -6,9 +6,48 @@ import { riskFusionEngine } from "./riskEngine/fusion.js";
 import { listAllFarms } from "./farmService.js";
 import { supabase } from "../config/supabase.js";
 
+export interface JobRunRecord {
+  last_run_at: string | null;
+  last_ok_at: string | null;
+  last_error: string | null;
+  runs: number;
+}
+
 export class BackgroundJobScheduler {
   private intervals: NodeJS.Timeout[] = [];
   private isRunning = false;
+
+  // CS-G: last-run bookkeeping so `GET /jobs/status` can report scheduler
+  // liveness to the admin source-health screen (and the mobile console).
+  private lastRuns: Record<string, JobRunRecord> = {
+    warmup_precompute: { last_run_at: null, last_ok_at: null, last_error: null, runs: 0 },
+    sachet_poll: { last_run_at: null, last_ok_at: null, last_error: null, runs: 0 },
+    imd_poll: { last_run_at: null, last_ok_at: null, last_error: null, runs: 0 },
+    hold_release: { last_run_at: null, last_ok_at: null, last_error: null, runs: 0 },
+    freshness_check: { last_run_at: null, last_ok_at: null, last_error: null, runs: 0 },
+  };
+
+  private markRun(name: string, err?: unknown): void {
+    const rec = this.lastRuns[name];
+    if (!rec) return;
+    rec.last_run_at = new Date().toISOString();
+    rec.runs += 1;
+    if (err) {
+      rec.last_error = err instanceof Error ? err.message : String(err);
+    } else {
+      rec.last_ok_at = rec.last_run_at;
+      rec.last_error = null;
+    }
+  }
+
+  isStarted(): boolean {
+    return this.isRunning;
+  }
+
+  /** Snapshot for GET /jobs/status. */
+  status(): { running: boolean; jobs: Record<string, JobRunRecord> } {
+    return { running: this.isRunning, jobs: JSON.parse(JSON.stringify(this.lastRuns)) };
+  }
 
   start(): void {
     if (this.isRunning) return;
@@ -16,31 +55,56 @@ export class BackgroundJobScheduler {
     console.log("[BackgroundJobs] Initializing data ingestion, risk precomputation and hold-release workers...");
 
     // 1. Initial warm-up ingestion & risk precompute
-    this.runDataIngestionAndPrecompute().catch((err) =>
-      console.warn("[BackgroundJobs] Warmup error:", err.message)
-    );
+    this.runDataIngestionAndPrecompute()
+      .then(() => this.markRun("warmup_precompute"))
+      .catch((err) => {
+        this.markRun("warmup_precompute", err);
+        console.warn("[BackgroundJobs] Warmup error:", err.message);
+      });
 
     // 2. Poll SACHET official alerts every 5 minutes
     const sachetInterval = setInterval(() => {
-      sachetAdapter.fetch().catch((e) => console.warn("[BackgroundJobs] SACHET poll error:", e.message));
+      sachetAdapter
+        .fetch()
+        .then(() => this.markRun("sachet_poll"))
+        .catch((e) => {
+          this.markRun("sachet_poll", e);
+          console.warn("[BackgroundJobs] SACHET poll error:", e.message);
+        });
     }, 5 * 60 * 1000);
     this.intervals.push(sachetInterval);
 
     // 3. Poll IMD district warnings every 30 minutes
     const imdInterval = setInterval(() => {
-      imdAdapter.fetch().catch((e) => console.warn("[BackgroundJobs] IMD poll error:", e.message));
+      imdAdapter
+        .fetch()
+        .then(() => this.markRun("imd_poll"))
+        .catch((e) => {
+          this.markRun("imd_poll", e);
+          console.warn("[BackgroundJobs] IMD poll error:", e.message);
+        });
     }, 30 * 60 * 1000);
     this.intervals.push(imdInterval);
 
     // 4. Release expired 15-minute booking holds every 60 seconds
     const holdInterval = setInterval(() => {
-      this.releaseExpiredHolds().catch((e) => console.warn("[BackgroundJobs] Hold release error:", e.message));
+      this.releaseExpiredHolds()
+        .then(() => this.markRun("hold_release"))
+        .catch((e) => {
+          this.markRun("hold_release", e);
+          console.warn("[BackgroundJobs] Hold release error:", e.message);
+        });
     }, 60 * 1000);
     this.intervals.push(holdInterval);
 
     // 5. Freshness watcher: check external source staleness every 10 minutes
     const freshnessInterval = setInterval(() => {
-      this.checkSourceFreshness().catch((e) => console.warn("[BackgroundJobs] Freshness check error:", e.message));
+      this.checkSourceFreshness()
+        .then(() => this.markRun("freshness_check"))
+        .catch((e) => {
+          this.markRun("freshness_check", e);
+          console.warn("[BackgroundJobs] Freshness check error:", e.message);
+        });
     }, 10 * 60 * 1000);
     this.intervals.push(freshnessInterval);
   }
