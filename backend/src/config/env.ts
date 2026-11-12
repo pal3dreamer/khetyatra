@@ -74,4 +74,7 @@ export const ENV = {
   // Expo push service (CS-C / D8). Optional: works tokenless with lower rate
   // limits; set EXPO_ACCESS_TOKEN in production for higher quotas.
   EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN || "",
+
+  // Supabase Storage bucket for incident photos (CS-F).
+  SUPABASE_STORAGE_BUCKET: process.env.SUPABASE_STORAGE_BUCKET || "incident-photos",
 };
