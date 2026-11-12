@@ -124,14 +124,25 @@ export const issueHostManualWarning = async (
   return warning;
 };
 
-export const listAllWarnings = async (status?: string) => {
+export const listAllWarnings = async (
+  status?: string,
+  opts?: { limit?: number | null; offset?: number; severity?: string }
+) => {
   let query = supabase.from("warnings").select("*, farms(title, slug), users(first_name, last_name, email)");
   if (status && status !== "all") {
     query = query.eq("status", status);
   }
-  const { data, error } = await query.order("issued_at", { ascending: false });
+  if (opts?.severity && opts.severity !== "all") {
+    query = query.eq("severity", opts.severity);
+  }
+  query = query.order("issued_at", { ascending: false }).order("id", { ascending: false });
+  if (opts?.limit != null) {
+    const offset = opts.offset || 0;
+    query = query.range(offset, offset + opts.limit);
+  }
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return data;
+  return data || [];
 };
 
 export const revokeWarning = async (warningId: string | number) => {

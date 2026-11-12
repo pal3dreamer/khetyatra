@@ -6,6 +6,7 @@ import {
   listBookings,
 } from "../services/bookingService.js";
 import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
+import { parsePaging, pageEnvelope, pagingMeta } from "../services/pagination.js";
 
 export const createHold = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const guest_id = mustUser(req).id;
@@ -75,7 +76,20 @@ export const createBooking = async (req: AuthenticatedRequest, res: Response): P
 export const getBookings = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const userId = req.user?.id;
   const role = req.user?.user_type;
-  const bookings = await listBookings(userId, role);
-  res.status(200).json({ success: true, count: bookings.length, data: bookings });
+  const paging = parsePaging(req.query as Record<string, any>);
+  const status = req.query.status as string | undefined;
+
+  const rows = await listBookings(userId, role, {
+    limit: paging.limit,
+    offset: paging.offset,
+    status,
+  });
+  const page = pageEnvelope(rows, paging);
+  res.status(200).json({
+    success: true,
+    count: page.data.length,
+    data: page.data,
+    ...pagingMeta(paging, page),
+  });
 };
 

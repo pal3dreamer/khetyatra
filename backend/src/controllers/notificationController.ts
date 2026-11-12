@@ -5,11 +5,25 @@ import {
   markAllNotificationsRead,
 } from "../services/notificationService.js";
 import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
+import { parsePaging, pageEnvelope, pagingMeta } from "../services/pagination.js";
 
 export const getNotifications = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const userId = mustUser(req).id;
-  const notifications = await getUserNotifications(userId);
-  res.status(200).json({ success: true, count: notifications.length, data: notifications });
+  const paging = parsePaging(req.query as Record<string, any>);
+  const unread = req.query.unread === "1" || req.query.unread === "true";
+
+  const rows = await getUserNotifications(userId, {
+    limit: paging.limit,
+    offset: paging.offset,
+    unread,
+  });
+  const page = pageEnvelope(rows, paging);
+  res.status(200).json({
+    success: true,
+    count: page.data.length,
+    data: page.data,
+    ...pagingMeta(paging, page),
+  });
 };
 
 export const markRead = async (req: AuthenticatedRequest, res: Response): Promise<void> => {

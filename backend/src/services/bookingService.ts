@@ -3,8 +3,8 @@ import { createNotification } from "./notificationService.js";
 import { sendHostBookingEmail, sendAdminPaymentEmail } from "./emailService.js";
 
 const PLATFORM_FEE_RATE = 0.05;
-const DEFAULT_NIGHTLY_RATE = 4500;
-const DEFAULT_MAX_GUESTS = 10;
+export const DEFAULT_NIGHTLY_RATE = 4500;
+export const DEFAULT_MAX_GUESTS = 10;
 
 /**
  * Total guests already booked on this farm for any date range that overlaps
@@ -408,7 +408,11 @@ export const rescheduleBookingForWeather = async (
   return { success: true, booking: updated };
 };
 
-export const listBookings = async (userId?: number, role?: string) => {
+export const listBookings = async (
+  userId?: number,
+  role?: string,
+  opts?: { limit?: number | null; offset?: number; status?: string }
+) => {
   let query = supabase
     .from("bookings")
     .select("*, farms(*, users(first_name, last_name, email)), payments(*), users(first_name, last_name, email, phone_number)");
@@ -418,9 +422,18 @@ export const listBookings = async (userId?: number, role?: string) => {
   } else if (userId && role === "host") {
     query = query.eq("farms.host_id", userId);
   }
+  if (opts?.status && opts.status !== "all") {
+    query = query.eq("current_status", opts.status);
+  }
 
-  const { data, error } = await query.order("created_at", { ascending: false });
+  query = query.order("created_at", { ascending: false }).order("id", { ascending: false });
+  if (opts?.limit != null) {
+    const offset = opts.offset || 0;
+    query = query.range(offset, offset + opts.limit);
+  }
+
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return data;
+  return data || [];
 };
 

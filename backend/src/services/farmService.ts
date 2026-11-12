@@ -1,8 +1,6 @@
-import { supabase, safeInsert } from "../config/supabase.js";
+import { supabase, safeInsert, isLiveSupabaseConfigured } from "../config/supabase.js";
 import { Farm, StaticGeoReference } from "../types/index.js";
-import { getBookedGuestsForRange } from "./bookingService.js";
-
-const DEFAULT_MAX_GUESTS = 10;
+import { getBookedGuestsForRange, DEFAULT_NIGHTLY_RATE, DEFAULT_MAX_GUESTS } from "./bookingService.js";
 
 // Hardcoded default center coordinates, used when a farm has no GPS and the
 // static_geo_reference table has no match for its state/district/subdistrict.
@@ -46,6 +44,15 @@ export const listAllFarms = async (filters: {
   subdistrict?: string;
   category?: string;
   host_id?: number;
+  // Mobile search (docs/mobile/01 CS-D) — all additive, web unaffected.
+  q?: string;
+  min_price?: number;
+  max_price?: number;
+  sort?: string; // price_asc | price_desc | newest
+  near_lat?: number;
+  near_lng?: number;
+  radius_km?: number;
+  amenities?: string[]; // must-have amenities (AND)
 }) => {
   let query = supabase.from("farms").select("*, users(first_name, last_name, email, phone_number)");
   if (filters.host_id) query = query.eq("host_id", filters.host_id);
@@ -53,11 +60,74 @@ export const listAllFarms = async (filters: {
   if (filters.district) query = query.ilike("district", filters.district);
   if (filters.subdistrict) query = query.ilike("subdistrict", filters.subdistrict);
   if (filters.category) query = query.eq("category", filters.category);
+  if (filters.min_price !== undefined && Number.isFinite(filters.min_price)) {
+    query = query.gte("nightly_rate", filters.min_price);
+  }
+  if (filters.max_price !== undefined && Number.isFinite(filters.max_price)) {
+    query = query.lte("nightly_rate", filters.max_price);
+  }
+
+  // Keyword search across title/description/district. PostgREST `or=` values
+  // cannot contain commas or parentheses — strip them from user input.
+  if (filters.q) {
+    const term = String(filters.q).replace(/[(),%]/g, " ").trim().slice(0, 80);
+    if (term) {
+      query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%,district.ilike.%${term}%`);
+    }
+  }
+
+  // Must-have amenities: amenities is a text[] column → `cs` contains operator.
+  if (filters.amenities && filters.amenities.length > 0) {
+    const wanted = filters.amenities.map((a) => String(a).trim()).filter(Boolean).slice(0, 20);
+    if (wanted.length > 0) query = query.contains("amenities", wanted);
+  }
+
+  if (filters.sort === "price_asc") query = query.order("nightly_rate", { ascending: true });
+  else if (filters.sort === "price_desc") query = query.order("nightly_rate", { ascending: false });
+  else if (filters.sort === "newest") query = query.order("id", { ascending: false });
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return data || [];
+  let rows = data || [];
+
+  // Near-me search: bounding-box prefilter happened in SQL implicitly? No —
+  // do the exact haversine filter + distance sort in JS (v1 scale: farms table
+  // is small; radius queries are rare and always user-initiated).
+  if (
+    filters.near_lat !== undefined &&
+    filters.near_lng !== undefined &&
+    Number.isFinite(filters.near_lat) &&
+    Number.isFinite(filters.near_lng)
+  ) {
+    const lat = filters.near_lat;
+    const lng = filters.near_lng;
+    const radius = Number.isFinite(filters.radius_km as number) ? (filters.radius_km as number) : 50;
+    rows = rows
+      .map((farm: any) => ({
+        farm,
+        distance_km:
+          typeof farm.latitude === "number" && typeof farm.longitude === "number"
+            ? haversineKm(lat, lng, farm.latitude, farm.longitude)
+            : Number.POSITIVE_INFINITY,
+      }))
+      .filter((r) => r.distance_km <= radius)
+      .sort((a, b) => a.distance_km - b.distance_km)
+      .map((r) => ({ ...r.farm, distance_km: Math.round(r.distance_km * 10) / 10 }));
+  }
+
+  return rows;
 };
+
+/** Great-circle distance in km (same formula as the SQL haversine_km() helper). */
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export const getFarmBySlug = async (slug: string) => {
   const { data, error } = await supabase
@@ -82,6 +152,83 @@ export const getFarmAvailability = async (
   const bookedGuests = await getBookedGuestsForRange(farm_id, stay_start_date, stay_end_date);
 
   return { maxGuests, bookedGuests, availableSeats: Math.max(0, maxGuests - bookedGuests) };
+};
+
+/**
+ * Validates a `month` query parameter ("YYYY-MM" or "YYYY-MM-DD") and returns
+ * its parts. Throws a 400 on a malformed value. Exported so controllers can
+ * reject a bad parameter *before* spending a database round-trip on the farm.
+ */
+export const parseMonthParam = (month: string): { year: number; monthNum: number } => {
+  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(String(month || "").trim());
+  if (!match) {
+    const err: any = new Error("month must be YYYY-MM or YYYY-MM-DD");
+    err.status = 400;
+    throw err;
+  }
+  const year = Number(match[1]);
+  const monthNum = Number(match[2]);
+  if (monthNum < 1 || monthNum > 12) {
+    const err: any = new Error("month must be between 01 and 12");
+    err.status = 400;
+    throw err;
+  }
+  return { year, monthNum };
+};
+
+/**
+ * Month calendar for the mobile date picker (docs/mobile/01 CS-E).
+ * `month` accepts "YYYY-MM" or "YYYY-MM-DD". Days with no availability row are
+ * available at the farm's nightly rate; stale `held` rows (hold expired but not
+ * yet swept) count as available.
+ */
+export const getFarmAvailabilityMonth = async (
+  farm: { id: number; nightly_rate?: number | null; max_guests?: number | null },
+  month: string
+) => {
+  const farm_id = farm.id;
+  const nightlyRate = farm.nightly_rate ?? DEFAULT_NIGHTLY_RATE;
+  const maxGuests = farm.max_guests ?? DEFAULT_MAX_GUESTS;
+  const { year, monthNum } = parseMonthParam(month);
+
+  const monthKey = `${year}-${String(monthNum).padStart(2, "0")}`;
+  const firstDay = new Date(Date.UTC(year, monthNum - 1, 1));
+  const lastDay = new Date(Date.UTC(year, monthNum, 0)); // day 0 of next month = last day
+  const startStr = firstDay.toISOString().split("T")[0];
+  const endStr = lastDay.toISOString().split("T")[0];
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  let statusByDate = new Map<string, { status: string; price?: number }>();
+  if (isLiveSupabaseConfigured()) {
+    try {
+      const { data } = await supabase
+        .from("availability")
+        .select("date, status, price, held_until")
+        .eq("farm_id", farm_id)
+        .gte("date", startStr)
+        .lte("date", endStr);
+      for (const row of data || []) {
+        const holdExpired = row.status === "held" && row.held_until && new Date(row.held_until).getTime() < Date.now();
+        statusByDate.set(row.date, {
+          status: holdExpired ? "available" : row.status,
+          price: row.price ?? undefined,
+        });
+      }
+    } catch {
+      // fall through: everything not explicitly booked shows as available
+    }
+  }
+
+  const days: Array<{ date: string; status: string; price: number }> = [];
+  for (let d = new Date(firstDay); d <= lastDay; d.setUTCDate(d.getUTCDate() + 1)) {
+    const dateStr = d.toISOString().split("T")[0];
+    const row = statusByDate.get(dateStr);
+    let status = row?.status || "available";
+    if (dateStr < todayStr) status = "past";
+    days.push({ date: dateStr, status, price: row?.price ?? nightlyRate });
+  }
+
+  return { month: monthKey, max_guests: maxGuests, days };
 };
 
 /** Farmer-only: update the seat capacity on their own listing. */

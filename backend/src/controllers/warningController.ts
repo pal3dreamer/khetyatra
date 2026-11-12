@@ -2,18 +2,31 @@ import { Request, Response } from "express";
 import {
   listAllWarnings,
   issueHostManualWarning,
+  revokeWarning,
 } from "../services/warningService.js";
 import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
-import { supabase } from "../config/supabase.js";
+import { supabase, isLiveSupabaseConfigured } from "../config/supabase.js";
+import { parsePaging, pageEnvelope, pagingMeta } from "../services/pagination.js";
 
 export const getWarnings = async (req: Request, res: Response): Promise<void> => {
-  const { status } = req.query;
-  const warnings = await listAllWarnings(status as string);
-  res.status(200).json({ success: true, count: warnings.length, data: warnings });
+  const { status, severity } = req.query;
+  const paging = parsePaging(req.query as Record<string, any>);
+  const rows = await listAllWarnings(status as string, {
+    limit: paging.limit,
+    offset: paging.offset,
+    severity: severity as string,
+  });
+  const page = pageEnvelope(rows, paging);
+  res.status(200).json({
+    success: true,
+    count: page.data.length,
+    data: page.data,
+    ...pagingMeta(paging, page),
+  });
 };
 
 export const issueWarning = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const hostId = req.user?.id || 1;
+  const hostId = mustUser(req).id;
   const { farm_id, title, description, severity, epicenter_lat, epicenter_lng, impact_radius_km, duration_hours } = req.body;
 
   if (!title || epicenter_lat === undefined || epicenter_lng === undefined) {
@@ -49,24 +62,33 @@ export const revokeWarningHandler = async (req: AuthenticatedRequest, res: Respo
     return;
   }
 
-  // Hosts may only revoke warnings raised on their own farm.
-  if (user.user_type === "host") {
-    const { data: warningRow } = await supabase
-      .from("warnings")
-      .select("farms!inner(host_id)")
-      .eq("id", Number(param))
-      .maybeSingle();
-    const hostId = (warningRow?.farms as { host_id?: number } | undefined)?.host_id;
-    if (hostId !== undefined && hostId !== user.id) {
-      res.status(403).json({ success: false, error: "Forbidden: you do not own this farm" });
-      return;
-    }
+  // Fetch the warning: only admins or the warning's owning host may revoke.
+  const { data: warning, error } = await supabase
+    .from("warnings")
+    .select("id, warning_code, host_id, farm_id, farms(host_id)")
+    .or(`id.eq.${param},warning_code.eq.${param}`)
+    .maybeSingle();
+
+  if (error && isLiveSupabaseConfigured()) throw new Error(error.message);
+
+  if (!warning) {
+    res.status(404).json({ success: false, error: "Warning not found" });
+    return;
   }
 
-  const warning = await import("../services/warningService.js").then((m) => m.revokeWarning(param));
+  const farmsRel: any = (warning as any).farms;
+  const farmHostId = Array.isArray(farmsRel) ? farmsRel[0]?.host_id : farmsRel?.host_id;
+  const ownerHostId = warning.host_id ?? farmHostId;
+  const isAdmin = user.user_type === "admin";
+  if (!isAdmin && ownerHostId !== user.id) {
+    res.status(403).json({ success: false, error: "Forbidden: only the owning host or an admin may revoke this warning" });
+    return;
+  }
+
+  const revoked = await revokeWarning(param);
   res.status(200).json({
     success: true,
     message: "Warning status updated to Revoked.",
-    data: warning,
+    data: revoked,
   });
 };

@@ -2,16 +2,38 @@ import { Request, Response } from "express";
 import { photoVerificationService } from "../services/alertEngine/photoVerification.js";
 import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
 import { supabase } from "../config/supabase.js";
+import { parsePaging, pageEnvelope, pagingMeta, applyRange } from "../services/pagination.js";
 
 export const getReports = async (req: Request, res: Response): Promise<void> => {
   const status = (req.query.status as string) || "pending_moderation";
+  const paging = parsePaging(req.query as Record<string, any>);
+
   if (status === "all") {
-    const { data } = await supabase.from("incident_reports").select("*, report_signals(*)").order("reported_at", { ascending: false });
-    res.status(200).json({ success: true, count: data?.length || 0, data: data || [] });
+    let query = supabase
+      .from("incident_reports")
+      .select("*, report_signals(*)")
+      .order("reported_at", { ascending: false })
+      .order("id", { ascending: false });
+    query = applyRange(query, paging);
+    const { data } = await query;
+    const page = pageEnvelope(data || [], paging);
+    res.status(200).json({
+      success: true,
+      count: page.data.length,
+      data: page.data,
+      ...pagingMeta(paging, page),
+    });
     return;
   }
+
   const reports = await photoVerificationService.listModeratorQueue(status);
-  res.status(200).json({ success: true, count: reports.length, data: reports });
+  const page = pageEnvelope(reports, paging);
+  res.status(200).json({
+    success: true,
+    count: page.data.length,
+    data: page.data,
+    ...pagingMeta(paging, page),
+  });
 };
 
 export const getReportById = async (req: Request, res: Response): Promise<void> => {
