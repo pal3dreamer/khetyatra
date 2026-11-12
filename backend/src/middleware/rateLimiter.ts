@@ -1,4 +1,6 @@
 import { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
+import { ENV } from "../config/env.js";
 
 interface RateLimitOptions {
   windowMs: number; // Time window in milliseconds
@@ -13,6 +15,29 @@ interface ClientRecord {
 }
 
 const memoryStore = new Map<string, ClientRecord>();
+
+/**
+ * Prefer a stable per-user key when the request carries a valid JWT: cellular
+ * carriers NAT many phones behind one IP, so pure-IP keys would 429 whole
+ * fleets of unrelated users. Falls back to the client IP otherwise.
+ */
+function defaultClientKey(req: Request): string {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) {
+    try {
+      const decoded = jwt.verify(header.split(" ")[1], ENV.JWT_SECRET) as { id?: number };
+      if (decoded?.id) return `user:${decoded.id}`;
+    } catch {
+      // invalid/expired token → fall through to IP keying (auth endpoints handle the 401)
+    }
+  }
+  return (
+    req.ip ||
+    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+    req.socket.remoteAddress ||
+    "unknown-client"
+  );
+}
 
 // Cleanup expired keys every 5 minutes to prevent memory leaks
 const cleanupInterval = setInterval(() => {
@@ -32,11 +57,7 @@ export function createRateLimiter(options: RateLimitOptions) {
     windowMs,
     max,
     message = "Too many requests. Please try again later.",
-    keyGenerator = (req: Request) =>
-      req.ip ||
-      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-      req.socket.remoteAddress ||
-      "unknown-client",
+    keyGenerator = defaultClientKey,
   } = options;
 
   return (req: Request, res: Response, next: NextFunction): void => {

@@ -26,6 +26,13 @@ export const isLiveSupabaseConfigured = () => {
   );
 };
 
+// Loud, early warning when production would silently run in demo mode.
+if (ENV.NODE_ENV === "production" && !isLiveSupabaseConfigured()) {
+  console.error(
+    "[supabase] CRITICAL: production started with placeholder Supabase credentials — MOCK MODE active. Data will NOT persist and authentication will fail."
+  );
+}
+
 // Create standard Supabase Client with service role if available for backend operations
 export const supabase = createClient(
   ENV.SUPABASE_URL,

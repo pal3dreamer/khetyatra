@@ -3,7 +3,8 @@ import {
   listAllWarnings,
   issueHostManualWarning,
 } from "../services/warningService.js";
-import { AuthenticatedRequest } from "../middleware/auth.js";
+import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
+import { supabase } from "../config/supabase.js";
 
 export const getWarnings = async (req: Request, res: Response): Promise<void> => {
   const { status } = req.query;
@@ -38,8 +39,30 @@ export const issueWarning = async (req: AuthenticatedRequest, res: Response): Pr
   });
 };
 
-export const revokeWarningHandler = async (req: Request, res: Response): Promise<void> => {
+export const revokeWarningHandler = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const user = mustUser(req);
   const param = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+
+  // Guests can never own farms/warnings — reject before any DB lookup.
+  if (user.user_type !== "admin" && user.user_type !== "host") {
+    res.status(403).json({ success: false, error: "Forbidden: only the owning host or an admin may revoke this warning" });
+    return;
+  }
+
+  // Hosts may only revoke warnings raised on their own farm.
+  if (user.user_type === "host") {
+    const { data: warningRow } = await supabase
+      .from("warnings")
+      .select("farms!inner(host_id)")
+      .eq("id", Number(param))
+      .maybeSingle();
+    const hostId = (warningRow?.farms as { host_id?: number } | undefined)?.host_id;
+    if (hostId !== undefined && hostId !== user.id) {
+      res.status(403).json({ success: false, error: "Forbidden: you do not own this farm" });
+      return;
+    }
+  }
+
   const warning = await import("../services/warningService.js").then((m) => m.revokeWarning(param));
   res.status(200).json({
     success: true,

@@ -4,13 +4,15 @@ import {
   releasePayout,
   triggerEmergencyRefund,
 } from "../controllers/escrowController.js";
-import { authenticateJwt } from "../middleware/auth.js";
+import { authenticateJwt, requireAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 
 const router = Router();
 
-router.get("/", asyncHandler(getEscrows));
-router.post("/:paymentId/release", authenticateJwt, asyncHandler(releasePayout));
-router.post("/:paymentId/refund", authenticateJwt, asyncHandler(triggerEmergencyRefund));
+// Scoped by role in the controller: admin → all, host → own farms, guest → own bookings.
+router.get("/", authenticateJwt, asyncHandler(getEscrows));
+// Money movement is admin-only (docs/mobile/01 CS-A).
+router.post("/:paymentId/release", authenticateJwt, requireAdmin, asyncHandler(releasePayout));
+router.post("/:paymentId/refund", authenticateJwt, requireAdmin, asyncHandler(triggerEmergencyRefund));
 
 export default router;

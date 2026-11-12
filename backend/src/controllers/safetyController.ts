@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { getAnnualMatrixForDistrict, evaluateSafetyStatus } from "../services/safetyService.js";
 import { backgroundScheduler } from "../services/backgroundJobs.js";
 import { officialAlertService } from "../services/alertEngine/officialAlerts.js";
-import { AuthenticatedRequest } from "../middleware/auth.js";
+import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
 
 export const getMatrix = async (req: Request, res: Response): Promise<void> => {
   const { district, year } = req.query;
@@ -43,7 +43,7 @@ export const getSourceHealth = async (req: Request, res: Response): Promise<void
 };
 
 export const ackAlert = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const userId = req.user?.id || 3;
+  const userId = mustUser(req).id;
   const { id } = req.params;
   const param = Array.isArray(id) ? id[0] : id;
   await officialAlertService.acknowledgeSafeStatus(param, userId);

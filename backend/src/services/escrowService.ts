@@ -1,13 +1,30 @@
 import { supabase, safeInsert } from "../config/supabase.js";
 
-export const getEscrowLedger = async () => {
+export type EscrowScope = { role: string; userId: number };
+
+/**
+ * Pure scope filter for the escrow ledger — unit-tested without a database.
+ * admin → everything; guest → their own bookings; host → bookings on their farms.
+ */
+export function applyEscrowScope<T extends { bookings?: any }>(rows: T[], scope?: EscrowScope): T[] {
+  if (!scope || scope.role === "admin") return rows;
+  return rows.filter((row) => {
+    const booking = row.bookings;
+    if (!booking) return false;
+    if (scope.role === "guest") return booking.guest_id === scope.userId;
+    if (scope.role === "host") return booking.farms?.host_id === scope.userId;
+    return false;
+  });
+}
+
+export const getEscrowLedger = async (scope?: EscrowScope) => {
   const { data, error } = await supabase
     .from("payments")
-    .select("*, bookings(*, farms(title, slug), users(first_name, last_name, email)), payment_transaction_log(*)")
+    .select("*, bookings(*, farms(title, slug, host_id), users(first_name, last_name, email)), payment_transaction_log(*)")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
-  return data;
+  return applyEscrowScope(data || [], scope);
 };
 
 export const releaseEscrowToHost = async (paymentId: number, note?: string) => {

@@ -107,9 +107,13 @@ export const handleRazorpayWebhook = async (req: any, res: Response): Promise<vo
     webhookSecret: ENV.RAZORPAY_WEBHOOK_SECRET,
   });
 
-  if (!isValid && ENV.NODE_ENV === "production") {
+  // Signature is verified in every environment; only an explicit local-dev flag skips it.
+  if (!isValid && !ENV.RAZORPAY_SKIP_WEBHOOK_SIG) {
     res.status(400).json({ success: false, error: "Invalid webhook signature" });
     return;
+  }
+  if (!isValid && ENV.RAZORPAY_SKIP_WEBHOOK_SIG) {
+    console.warn("[Razorpay Webhook] Signature verification SKIPPED via RAZORPAY_SKIP_WEBHOOK_SIG (local dev only).");
   }
 
   const event = req.body;

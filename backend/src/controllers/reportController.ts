@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { photoVerificationService } from "../services/alertEngine/photoVerification.js";
-import { AuthenticatedRequest } from "../middleware/auth.js";
+import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
 import { supabase } from "../config/supabase.js";
 
 export const getReports = async (req: Request, res: Response): Promise<void> => {
@@ -31,7 +31,7 @@ export const getReportById = async (req: Request, res: Response): Promise<void> 
 };
 
 export const uploadReport = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const userId = req.user?.id || 3; // Default authenticated Arjun if demo
+  const userId = mustUser(req).id;
   const {
     image_s3_url,
     photo_url,
@@ -79,7 +79,7 @@ export const uploadReport = async (req: AuthenticatedRequest, res: Response): Pr
 };
 
 export const submitDecision = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const moderatorId = req.user?.id || 1;
+  const moderatorId = mustUser(req).id;
   const { id } = req.params;
   const param = Array.isArray(id) ? id[0] : id;
   const { reason } = req.body;

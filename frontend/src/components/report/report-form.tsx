@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Camera,
@@ -17,12 +18,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { toast } from "@/lib/toast-context";
 import { cn } from "@/lib/utils";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export function ReportForm() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
   const [hazardType, setHazardType] = useState("Landslide / Rockfall");
@@ -120,6 +124,12 @@ export function ReportForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Path B reports require an account (backend now enforces JWT; spec 05).
+    if (!isAuthenticated) {
+      toast.error("Sign in to submit a hazard report.", "Sign in required");
+      router.push(`/login?redirect=${encodeURIComponent("/report")}`);
+      return;
+    }
     if (!preview) {
       setError("Attach a photo of the hazard — reports without evidence cannot be verified.");
       toast.error("Attach a photo of the hazard.", "Evidence Required");

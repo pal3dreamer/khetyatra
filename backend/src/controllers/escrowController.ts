@@ -1,12 +1,14 @@
 import { Request, Response } from "express";
+import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
 import {
   getEscrowLedger,
   releaseEscrowToHost,
   refundEscrowToGuest,
 } from "../services/escrowService.js";
 
-export const getEscrows = async (req: Request, res: Response): Promise<void> => {
-  const ledger = await getEscrowLedger();
+export const getEscrows = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const user = mustUser(req);
+  const ledger = await getEscrowLedger({ role: user.user_type, userId: user.id });
   res.status(200).json({ success: true, count: ledger.length, data: ledger });
 };
 

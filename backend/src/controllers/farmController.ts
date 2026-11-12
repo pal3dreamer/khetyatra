@@ -6,7 +6,7 @@ import {
   getFarmAvailability,
   updateFarmCapacity,
 } from "../services/farmService.js";
-import { AuthenticatedRequest } from "../middleware/auth.js";
+import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
 
 export const getFarms = async (req: Request, res: Response): Promise<void> => {
   const { state, district, subdistrict, category, host_id } = req.query;
@@ -27,7 +27,7 @@ export const getFarm = async (req: Request, res: Response): Promise<void> => {
 };
 
 export const createFarm = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const hostId = req.user?.id || 1;
+  const hostId = mustUser(req).id;
   const newFarm = await createFarmListing(hostId, req.body);
   res.status(201).json({ success: true, data: newFarm });
 };
