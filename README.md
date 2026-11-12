@@ -32,6 +32,7 @@
 7. [Automated Verification Test Suites](#-automated-verification-test-suites)
 8. [Environment Configuration Reference](#-environment-configuration-reference)
 9. [Repository Structure](#-repository-structure)
+10. [Mobile Application](#-mobile-application)
 
 ---
 
@@ -518,6 +519,24 @@ Agro-full/
 │           └── pricing.ts                  # Shared deterministic pricing math
 └── spec_docs/                              # Core technical requirements (00 through 08)
 ```
+
+---
+
+## 📱 Mobile Application
+
+A native iOS + Android app (**Khetyatra**, Expo/React Native) is being built on top of
+this platform. The complete plan — owner decisions, backend API changes, app
+architecture, screen flows, and the phased delivery roadmap — lives in
+[`docs/mobile/`](./docs/mobile/README.md):
+
+- [`00_master_plan.md`](./docs/mobile/00_master_plan.md) — vision, ADR decisions (D1–D14), scope, risks
+- [`01_backend_changes.md`](./docs/mobile/01_backend_changes.md) — security hardening, refresh auth, push, pagination, uploads
+- [`02_app_architecture.md`](./docs/mobile/02_app_architecture.md) — Expo stack, repo workspaces (`shared/` + `mobile/`), design system, reuse map
+- [`03_screen_flows.md`](./docs/mobile/03_screen_flows.md) — screen inventory per role and critical flows
+- [`04_delivery_roadmap.md`](./docs/mobile/04_delivery_roadmap.md) — phases, gates, testing, CI/CD, store launch
+
+The web frontend stays frozen (bugfixes only) while Phases 1–4 are in progress; the
+backend only receives **additive** API changes so the web app keeps working unchanged.
 
 ---
 

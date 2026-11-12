@@ -1,0 +1,203 @@
+# 04 — Delivery Roadmap
+
+**Status:** Draft · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
+Each phase ends with a **gate**: listed acceptance criteria must pass before the next phase starts. Estimates assume one full-stack engineer with AI assistance.
+
+---
+
+## Phase 0 — Planning (this document set)
+
+**Tasks**
+- [x] Codebase exploration (backend / frontend / specs)
+- [x] Author `docs/mobile/00–04`
+- [ ] Walkthrough of the plan with stakeholder
+- [ ] Resolve approval-gate checklist (00 §8): D1–D14, scope, brand, D11
+- [ ] Add root `README.md` "Mobile Application" pointer section
+
+**Gate:** approval checklist signed off. *No code before this gate.*
+
+---
+
+## Phase 1 — Backend readiness (5–7 d)
+
+Everything in `docs/mobile/01`, in order:
+
+1. **CS-A security** — `requireRole`, scoped escrow, admin gates, kill demo fallbacks, env hygiene, always-on webhook signature → **`authz.test.ts` green**.
+2. **CS-B auth** — `refresh_tokens` + `user_devices` + `password_reset_tokens` migrations (004), `/auth/refresh|logout`, real `GET/PATCH /auth/me`, forgot/reset emails with dual links → **`authSession.test.ts` green**.
+3. **CS-D pagination** — `paginate()` helper, `limit/cursor` on 6 list endpoints (unparameterized = full list, web byte-parity), farm search params (`q`, price, sort, radius, amenities) → list tests green.
+4. **CS-E calendar** — `GET /farms/:slug/availability?month=` → test green.
+5. **CS-C push infra** — `pushService.ts` (expo-server-sdk), device endpoints, `notificationService` hook, `unread-count`, payload contract → unit tests with mocked Expo API.
+6. **CS-F uploads** — `POST /uploads/photos` (Supabase Storage / local mock) → test green.
+7. **CS-G ops** — rate-limit keying by user, `/jobs/status`, zod on new endpoints, README/API-doc fixes.
+8. Extend `SYSTEM_UPGRADE_MANUAL.md` curl checklist for every new endpoint.
+
+**Gate (security + contract):**
+- [ ] `npm test` — all old + new suites green
+- [ ] `npm run lint` clean; `tsc --noEmit` clean
+- [ ] **Web regression pass** (login, search, farm page, hold→checkout in test mode, notifications, admin login) — proves additive-only (D7)
+- [ ] Authz table test proves: anonymous/guest/host/admin get exactly 401/403/200 as specified
+- [ ] `docker compose up` runs the stack with jobs active (D11)
+
+---
+
+## Phase 2 — Scaffold, design system, auth (4–5 d)
+
+**Tasks**
+- [ ] Root workspaces `package.json` (`["shared","mobile"]`); create `@khetyatra/shared` with ported `types/pricing/risk/locations/normalizers` + `pricing.check` tests passing in `shared`
+- [ ] `create-expo-app` (TypeScript, Expo Router) in `mobile/`; `app.config.ts` with `com.khetyatra.app`, scheme `khetyatra`, permission strings, icon/splash from brand green
+- [ ] `expo-dev-client` + config plugin verified (Razorpay native module pre-check)
+- [ ] Lint/format/CI: ESLint+Prettier, `tsc --noEmit`, Jest wired; GitHub Actions workflow `mobile-ci.yml` (install → lint → typecheck → test → expo export smoke)
+- [ ] Theme (`core/theme.ts`) + `ui/` primitives (Button, Card, Field, SafetyBadge, Chip, Skeleton, EmptyState, Screen) with Storybook-free demo screen (`app/dev/gallery.tsx`, dev-only)
+- [ ] API client: envelope, errors, single-flight refresh, timeout, NetInfo
+- [ ] Auth store (SecureStore) + hydrate; QueryClient + persister
+- [ ] Auth screens: login, register, verify, forgot, reset — wired to CS-B endpoints; deep-link verify handler (`khetyatra://auth/verify`)
+- [ ] Toast layer (sonner-native), ErrorBoundary, offline banner shell
+- [ ] i18n scaffolding (react-i18next, `en` bundle authoritative)
+- [ ] EAS project init (`eas.json`: development/preview/production), dev build on Android emulator
+
+**Gate:**
+- [ ] Fresh clone → `npm install` at root → `npm run dev -w mobile` boots on iOS simulator + Android emulator + physical Android (LAN API URL)
+- [ ] Maestro `auth.flow`: register → verify (dev-mode bypass endpoint or seeded user) → logout → login → app rehydrates
+- [ ] CI green on a PR; tokens never appear in AsyncStorage or logs (grep check)
+- [ ] Gallery screen shows RiskCard/SafetyBadge/Button variants identical in spirit to web
+
+---
+
+## Phase 3 — Guest journey (7–9 d)
+
+**Tasks**
+- [ ] Explore: search cascade, filters, cursor pagination, pull-refresh, risk chip per card, near-me (expo-location)
+- [ ] Farm detail: gallery, **RiskCard** (5 hazards, date pills, level -1 handling, source/time/disclaimer, Orange/Red CTA), amenities, host card, safety bar
+- [ ] Dates: month calendar (CS-E), guests stepper + seat clamping, availability feedback
+- [ ] Hold flow: `POST /bookings/hold` → `HoldCountdown` (server timestamp) → expiry handling
+- [ ] Checkout: OrderSummary (**server quote authoritative**), cab add-on validation, **react-native-razorpay** order→checkout→verify, success/failure screens (F3)
+- [ ] Trips: list (paginated), status chips, escrow badge, booking detail
+- [ ] Reschedule modal (weather zero-fee), hold-expired and 409 paths
+- [ ] Unit tests: pricing (incl. discrepancy resolution), normalizers; RTL tests: RiskCard, HoldCountdown, OrderSummary
+- [ ] Maestro `booking.flow` against dev backend (Razorpay test mode)
+
+**Gate:**
+- [ ] End-to-end on device: search → farm → dates → hold → pay (test keys) → booking appears with escrow status
+- [ ] RiskCard renders all 5 hazards + Insufficient-data state from real `hazard_scores`
+- [ ] Quote displayed == amount charged (reconciliation of ₹150+12% vs 5% documented & fixed — update web in a follow-up PR, outside the freeze)
+- [ ] Reschedule succeeds for weather-eligible booking; hold expiry verified by clock
+- [ ] Booking/hold endpoints called with JWT only (CS-A holds: no anonymous fallbacks in network log)
+
+---
+
+## Phase 4 — Alerts, reports, push (6–8 d)
+
+**Tasks**
+- [ ] Alerts tab: warnings feed (filters, pagination), my-location `safety/query` card, warning detail (F-context)
+- [ ] Live dashboard: 30-s polling dashboard, verified reports feed, sources health (read-only)
+- [ ] Notification center: list, unread badge (`unread-count`), mark read/read-all, severity chips, deep links
+- [ ] Push client: expo-notifications setup, permission priming (contextual), categories + "I'm Safe" action (F6), token registration lifecycle (`POST /devices` / `DELETE`)
+- [ ] **Backend↔device push test**: send from dev server → physical device (Android first, iOS via EAS preview)
+- [ ] Report flow (F5): camera capture-only, GPS attach, compress, upload (CS-F), submit, score screen; eligibility enforcement (403 → friendly screen for unverified users)
+- [ ] Offline route skeleton + persisted cache verification (alerts/notifications/farm survive restart & airplane mode)
+- [ ] Maestro `report.flow` (camera permission mock) + push manual test checklist
+
+**Gate:**
+- [ ] Physical Android device: receives a real push from `POST /safety/simulate-alert` (admin/dev) and deep-links to the warning; "I'm Safe" action acks without opening the app
+- [ ] Report submitted from device appears in admin queue (web admin is fine for verification at this stage) with score + signals
+- [ ] Notification badge syncs read-state across app restart
+- [ ] Airplane mode: app opens → offline screen shows last cached alerts + 112
+- [ ] Unauthenticated calls to ack/notifications/reports are rejected (CS-A regression)
+
+---
+
+## Phase 5 — Host & admin, settings (6–8 d)
+
+**Tasks**
+- [ ] Role-aware tab bar (guest/host/admin) + route guards; host dashboard (KPIs, farms/bookings/escrow tabs)
+- [ ] Host: create farm (F7: cascading geo, GPS pin, amenities, preview), capacity edit, manual warning broadcast (radius slider)
+- [ ] Admin: console sections (F8): moderation queue + detail with signal breakdown, all bookings, refunds/release (confirm-modals), warning revoke, source health + `/jobs/status`
+- [ ] Settings: profile edit (`PATCH /auth/me` — real save, unlike web stub), security (logout, logout-all), language switch
+- [ ] Escrow views scoped per CS-A (host sees own, guest sees own) — verify with three seeded roles
+- [ ] RTL tests: create-farm form validation, moderation decision flow; Maestro host smoke flow
+
+**Gate:**
+- [ ] Seeded host: creates a farm on-device; it appears in Explore without DB poking
+- [ ] Seeded admin: moderates a report, revokes a warning, runs an emergency refund — all from the phone
+- [ ] Guest/host/admin see exactly their tabs; direct deep-link to `/admin` as guest → redirected
+- [ ] Role matrix re-verified against `authz.test.ts` expectations (no drift between docs and enforcement)
+
+---
+
+## Phase 6 — Offline, Hindi, polish, launch (6–8 d)
+
+**Tasks**
+- [ ] Offline screen finalized (F9): cached alerts, emergency numbers, last-updated timestamps
+- [ ] Hindi translation pass: all `en` keys → `hi`; language switch persists; risk vocabulary reviewed for accuracy (landslide=भूस्खलन, flash flood=अचानक बाढ़, etc.)
+- [ ] Performance: bundle ≤ 6 MB gz, cold start ≤ 2.5 s, list image budgets (doc 02 §11) — measure & fix
+- [ ] Sentry RN (source maps uploaded), crash-free session baseline
+- [ ] Polish: dynamic type, screen-reader pass on risk chips, haptics, empty/error audit across all screens
+- [ ] Store assets: icons, screenshots (per device class), description (EN+HI), **privacy labels** (camera, location, notifications — with rationales), DPDP consent + privacy policy page (hosted on web)
+- [ ] EAS production builds: Android AAB + iOS IPA; Play internal testing track + TestFlight
+- [ ] Release engineering: `main` → tag → `eas submit`; OTA (`eas update`) policy documented for non-native fixes
+- [ ] Docs: root README mobile section finalized; `docs/mobile/` status checkboxes updated; post-v1 backlog filed
+
+**Gate (launch readiness):**
+- [ ] Full Maestro suite green on CI emulator + one manual iOS pass
+- [ ] Real-device matrix: 1 low-end Android + 1 recent Android + 1 iPhone — auth, booking, pay (test mode), push, report, offline all pass
+- [ ] Backend regression: original 4 suites + Phase 1 suites green; web smoke pass (freeze lifted — D7 ends here)
+- [ ] Legal checklist: disclaimer on every risk surface, privacy policy linked at register, photo-retention note in report primer
+- [ ] Support runbook: how to rotate `JWT_SECRET`, how to read `/jobs/status`, push token cleanup, refund procedure
+
+---
+
+## 1. Testing strategy (summary)
+
+| Layer | Where | When it runs |
+|---|---|---|
+| Backend unit/contract (node:test) | `backend/src/tests/` | CI on every PR + local pre-merge |
+| Shared logic unit (Jest) | `shared/` + `mobile/__tests__` | CI on every PR |
+| Component (RTL-N) | `mobile/` | CI on every PR |
+| E2E smoke (Maestro) | `mobile/e2e/` | CI on Android emulator (PRs touching `mobile/app/**`), manual iOS per phase gate |
+| Web regression (manual script) | `frontend/` | Phase 1 gate + Phase 6 gate (freeze bookends) |
+| Security authz matrix | `backend/src/tests/authz.test.ts` | CI — **cannot regress silently** |
+
+Principle: **the API contract is tested on the server; the app tests behavior against a real dev server** — no mocked envelopes in E2E.
+
+## 2. CI/CD
+
+```
+PR ──► mobile-ci.yml: install → lint → tsc → jest → expo export (smoke)
+   └─► backend-ci (existing npm test + lint, made a workflow if absent)
+main ─► (tag vX.Y.Z) ─► eas build --profile production ─► eas submit (Play internal / TestFlight)
+hotfix ─► eas update (JS-only, non-native) with explicit rollback note
+```
+
+- Secrets in GitHub Environments (`development`/`production`); `EXPO_ACCESS_TOKEN`, EAS credentials, store service accounts.
+- Native-module changes (Razorpay, camera) **require a new build** — OTA never ships native changes (documented in runbook).
+
+## 3. Environments & configuration
+
+| Env | API base | Backend | Data |
+|---|---|---|---|
+| development | `http://<dev-machine-LAN-IP>:5000/api` | local `docker compose` or `npm run dev` | Supabase dev project **or** mock mode (explicitly logged) |
+| staging | `https://api-staging.khetyatra.app/api` | staging VM (Compose) | staging Supabase, Razorpay **test** keys |
+| production | `https://api.khetyatra.app/api` | prod VM (Compose, D11) | prod Supabase, Razorpay **live** keys |
+
+Mobile env vars (all `EXPO_PUBLIC_*`, baked at build): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN` (Phase 6), `EXPO_PUBLIC_ENV`. No Razorpay key in the env — it arrives from `/payments/razorpay/order` (web lesson: `NEXT_PUBLIC_RAZORPAY_KEY_ID` was a red herring).
+
+Backend env additions (doc 01): `EXPO_ACCESS_TOKEN?`, `SUPABASE_STORAGE_BUCKET`, `RAZORPAY_SKIP_WEBHOOK_SIG` (dev only).
+
+## 4. Post-v1 backlog (filed, not scheduled)
+
+Maps (map search, hazard polygons, tile-provider decision), web push/PWA parity, WhatsApp/SMS channels + DLT, phone-OTP login, iCal sync, auto escrow release job (24h post check-in), certificate pinning, dark mode, regional languages beyond Hindi, cab booking, insurance partnership, admin web-parity extras (simulate-alert UI), Redis rate limiting, shared design-system package unifying web+mobile, web migration onto `@khetyatra/shared`.
+
+## 5. Risk register (live)
+
+| # | Risk | Sev | Status / mitigation |
+|---|---|---|---|
+| R1 | Authz holes ship (D13) | Critical | Phase 1 blocking + `authz.test.ts` in CI |
+| R2 | Pricing display mismatch (5% vs ₹150+12%) | High | Resolve in Phase 3 against server quote; web follow-up PR |
+| R3 | Razorpay RN × Expo build friction | Med | Dev-client from Phase 2; spike scheduled first task of Phase 2 |
+| R4 | Mock-DB mode silently fakes writes | Med | Log loud banner in dev builds when `/health` reports `supabaseConnected:false`; staging always real |
+| R5 | Email-verify dead-end on mobile | Med | Dual-link emails + manual-continue path (F1); deep link is convenience only |
+| R6 | iOS review (location/camera/claims) | Med | Permission rationales, disclaimer everywhere, privacy labels in Phase 6 |
+| R7 | Solo bandwidth / scope creep | Med | Out-of-scope list binding; gates block phase advance |
+| R8 | Vercel no-cron (D11) | High (ops) | Compose/VM mandatory for staging+prod; `/jobs/status` visible in admin |
+| R9 | Push token sprawl | Low | `user_devices` upsert + `DeviceNotRegistered` cleanup in pushService |
+| R10 | Hindi translation quality on safety terms | Med | Native review of hazard vocabulary before launch (Phase 6 checklist) |
