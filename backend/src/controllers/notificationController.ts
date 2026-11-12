@@ -3,6 +3,7 @@ import {
   getUserNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  getUnreadNotificationCount,
 } from "../services/notificationService.js";
 import { AuthenticatedRequest, mustUser } from "../middleware/auth.js";
 import { parsePaging, pageEnvelope, pagingMeta } from "../services/pagination.js";
@@ -24,6 +25,12 @@ export const getNotifications = async (req: AuthenticatedRequest, res: Response)
     data: page.data,
     ...pagingMeta(paging, page),
   });
+};
+
+export const getUnreadCount = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const userId = mustUser(req).id;
+  const count = await getUnreadNotificationCount(userId);
+  res.status(200).json({ success: true, data: { count } });
 };
 
 export const markRead = async (req: AuthenticatedRequest, res: Response): Promise<void> => {

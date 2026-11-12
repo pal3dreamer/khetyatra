@@ -81,7 +81,7 @@ export class OfficialAlertService {
     description: string;
   }): Promise<void> {
     // Record in alert_deliveries
-    await safeInsert("alert_deliveries", {
+    const { data: delivery } = await safeInsert("alert_deliveries", {
       alert_id: typeof params.alert_id === "number" ? params.alert_id : 1,
       recipient_id: params.recipient_id,
       recipient_name: params.recipient_name,
@@ -96,6 +96,9 @@ export class OfficialAlertService {
     // Also trigger in-app notification
     await createNotification({
       user_id: params.recipient_id,
+      // CS-C: pass the delivery ledger row so the push outcome (sent/failed +
+      // Expo ticket id) is stamped back onto it.
+      ...(delivery?.id ? { alert_delivery_id: Number(delivery.id) } : {}),
       notification_type: params.channel === "SMS" ? "SMS" : "Push",
       title: params.headline,
       message_content: params.description,

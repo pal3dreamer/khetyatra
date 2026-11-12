@@ -70,4 +70,8 @@ export const ENV = {
   // Local-dev escape hatch for unsigned Razorpay webhooks. Signature checks run
   // in every environment unless this is explicitly "true"; never set in production.
   RAZORPAY_SKIP_WEBHOOK_SIG: process.env.RAZORPAY_SKIP_WEBHOOK_SIG === "true",
+
+  // Expo push service (CS-C / D8). Optional: works tokenless with lower rate
+  // limits; set EXPO_ACCESS_TOKEN in production for higher quotas.
+  EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN || "",
 };

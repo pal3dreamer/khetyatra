@@ -8,6 +8,7 @@ import reportRoutes from "./reportRoutes.js";
 import warningRoutes from "./warningRoutes.js";
 import safetyRoutes from "./safetyRoutes.js";
 import notificationRoutes from "./notificationRoutes.js";
+import deviceRoutes from "./deviceRoutes.js";
 import { isLiveSupabaseConfigured } from "../config/supabase.js";
 
 const apiRouter = Router();
@@ -32,5 +33,6 @@ apiRouter.use("/reports", reportRoutes);
 apiRouter.use("/warnings", warningRoutes);
 apiRouter.use("/safety", safetyRoutes);
 apiRouter.use("/notifications", notificationRoutes);
+apiRouter.use("/devices", deviceRoutes);
 
 export default apiRouter;
