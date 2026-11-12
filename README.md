@@ -524,10 +524,55 @@ Agro-full/
 
 ## 📱 Mobile Application
 
-A native iOS + Android app (**Khetyatra**, Expo/React Native) is being built on top of
-this platform. The complete plan — owner decisions, backend API changes, app
-architecture, screen flows, and the phased delivery roadmap — lives in
-[`docs/mobile/`](./docs/mobile/README.md):
+**Khetyatra** is a native iOS + Android app (Expo / React Native) for the same
+platform. It lives in [`mobile/`](./mobile/) and shares its domain logic with
+the web app through [`shared/`](./shared/).
+
+### Repo layout
+
+```
+.
+├── backend/     Express + TypeScript API (unchanged by the mobile work)
+├── frontend/    Next.js 15 web app (frozen — bugfixes only)
+├── shared/      @khetyatra/shared — types, pricing maths, risk vocabulary, normalizers
+├── mobile/      @khetyatra/mobile — the Expo app
+└── docs/mobile/ the plan this app is being built from
+```
+
+### Running it
+
+```bash
+npm install                           # installs the shared/ + mobile/ workspaces
+cp mobile/.env.example mobile/.env    # point EXPO_PUBLIC_API_URL at your backend
+npm run dev:mobile                    # Expo dev server (needs a dev client for push)
+npm run android                       # or: npm run ios
+```
+
+The backend must be running and reachable from the device. On the Android
+emulator the default `http://10.0.2.2:5000/api` resolves to the host machine;
+a physical device needs your LAN address.
+
+### What is built so far
+
+| Phase | Scope | Status |
+| :--- | :--- | :--- |
+| 0 | Planning (`docs/mobile/00–04`) | ✅ |
+| 1 | Backend readiness — security, refresh sessions, push, pagination, calendar, uploads, ops | ✅ |
+| 2 | Scaffold, design system, auth | ✅ |
+| 3 | Guest journey — search → dates → hold → Razorpay checkout | ⬜ |
+| 4 | Alerts, hazard reporting, push | ⬜ |
+| 5 | Host + admin consoles | ⬜ |
+
+### Checks
+
+```bash
+npm run typecheck   # shared + mobile + backend
+npm run lint        # mobile (eslint) + backend (tsc)
+npm test            # shared checks + mobile jest + backend suites
+```
+
+The plan — owner decisions, backend API changes, app architecture, screen flows,
+and the phased delivery roadmap — lives in [`docs/mobile/`](./docs/mobile/README.md):
 
 - [`00_master_plan.md`](./docs/mobile/00_master_plan.md) — vision, ADR decisions (D1–D14), scope, risks
 - [`01_backend_changes.md`](./docs/mobile/01_backend_changes.md) — security hardening, refresh auth, push, pagination, uploads
