@@ -1,0 +1,28 @@
+{
+  "name": "khetyatra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Khetyatra — agrotourism platform (mobile + web + backend)",
+  "workspaces": [
+    "shared",
+    "mobile"
+  ],
+  "scripts": {
+    "dev:mobile": "npm run dev -w mobile",
+    "android": "npm run android -w mobile",
+    "ios": "npm run ios -w mobile",
+    "build:mobile": "npm run export -w mobile",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w mobile && npm --prefix backend run lint",
+    "lint": "npm run lint -w mobile && npm --prefix backend run lint",
+    "test": "npm run test -w shared && npm run test -w mobile && npm --prefix backend test",
+    "check:shared": "npm run check -w shared",
+    "format": "prettier --write \"mobile/**/*.{ts,tsx}\" \"shared/**/*.ts\"",
+    "format:check": "prettier --check \"mobile/**/*.{ts,tsx}\" \"shared/**/*.ts\""
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
