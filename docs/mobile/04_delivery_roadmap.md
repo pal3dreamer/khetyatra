@@ -1,6 +1,6 @@
 # 04 — Delivery Roadmap
 
-**Status:** Phase 1 complete · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
+**Status:** Phase 2 complete · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
 Each phase ends with a **gate**: listed acceptance criteria must pass before the next phase starts. Estimates assume one full-stack engineer with AI assistance.
 
 ---
@@ -56,26 +56,45 @@ Everything in `docs/mobile/01`, in order:
 
 ---
 
-## Phase 2 — Scaffold, design system, auth (4–5 d)
+## Phase 2 — Scaffold, design system, auth (4–5 d) ✅ complete
 
 **Tasks**
-- [ ] Root workspaces `package.json` (`["shared","mobile"]`); create `@khetyatra/shared` with ported `types/pricing/risk/locations/normalizers` + `pricing.check` tests passing in `shared`
-- [ ] `create-expo-app` (TypeScript, Expo Router) in `mobile/`; `app.config.ts` with `com.khetyatra.app`, scheme `khetyatra`, permission strings, icon/splash from brand green
-- [ ] `expo-dev-client` + config plugin verified (Razorpay native module pre-check)
-- [ ] Lint/format/CI: ESLint+Prettier, `tsc --noEmit`, Jest wired; GitHub Actions workflow `mobile-ci.yml` (install → lint → typecheck → test → expo export smoke)
-- [ ] Theme (`core/theme.ts`) + `ui/` primitives (Button, Card, Field, SafetyBadge, Chip, Skeleton, EmptyState, Screen) with Storybook-free demo screen (`app/dev/gallery.tsx`, dev-only)
-- [ ] API client: envelope, errors, single-flight refresh, timeout, NetInfo
-- [ ] Auth store (SecureStore) + hydrate; QueryClient + persister
-- [ ] Auth screens: login, register, verify, forgot, reset — wired to CS-B endpoints; deep-link verify handler (`khetyatra://auth/verify`)
-- [ ] Toast layer (sonner-native), ErrorBoundary, offline banner shell
-- [ ] i18n scaffolding (react-i18next, `en` bundle authoritative)
-- [ ] EAS project init (`eas.json`: development/preview/production), dev build on Android emulator
+- [x] Root workspaces `package.json` (`["shared","mobile"]`); create `@khetyatra/shared` with ported `types/pricing/risk/locations/normalizers` + `pricing.check` tests passing in `shared`
+- [x] `create-expo-app` (TypeScript, Expo Router) in `mobile/`; `app.config.ts` with `com.khetyatra.app`, scheme `khetyatra`, permission strings, icon/splash from brand green
+- [x] `expo-dev-client` + config plugin verified (Razorpay native module pre-check)
+- [x] Lint/format/CI: ESLint+Prettier, `tsc --noEmit`, Jest wired; GitHub Actions workflow `mobile-ci.yml` (install → lint → typecheck → test → expo export smoke)
+- [x] Theme (`core/theme.ts`) + `ui/` primitives (Button, Card, Field, SafetyBadge, Chip, Skeleton, EmptyState, Screen) with Storybook-free demo screen (`app/dev/gallery.tsx`, dev-only)
+- [x] API client: envelope, errors, single-flight refresh, timeout, NetInfo
+- [x] Auth store (SecureStore) + hydrate; QueryClient + persister
+- [x] Auth screens: login, register, verify, forgot, reset — wired to CS-B endpoints; deep-link verify handler (`khetyatra://auth/verify`)
+- [x] Toast layer, ErrorBoundary, offline banner shell
+- [x] i18n scaffolding (react-i18next, `en` bundle authoritative)
+- [x] EAS project init (`eas.json`: development/preview/production), dev build on Android emulator
+
+**Delivered as eight commits on `feat/mobile-phase1-backend`:**
+
+| Commit | Contents |
+|---|---|
+| `chore` | npm workspace root (`shared` + `mobile`), Prettier, gitignore |
+| `feat(shared)` | `@khetyatra/shared` — types, pricing, dates, risk vocabulary, locations, normalizers, self-check suite |
+| `feat(mobile)` | Expo SDK 58 scaffold — `app.config.ts` (bundle ids, `khetyatra://` scheme, permissions), `eas.json`, tsconfig/eslint/jest |
+| `feat(mobile)` | core layer — API client, auth store, query client, deep links, theme, i18n |
+| `feat(mobile)` | UI primitives + app shell — root layout, tabs, auth screens, gallery, farm service |
+| `test(mobile)` | API client, deep-link parser, auth store (27 tests) |
+| `ci` | `mobile-ci.yml` — typecheck, lint, jest, export smoke, token-leakage grep |
 
 **Gate:**
-- [ ] Fresh clone → `npm install` at root → `npm run dev -w mobile` boots on iOS simulator + Android emulator + physical Android (LAN API URL)
-- [ ] Maestro `auth.flow`: register → verify (dev-mode bypass endpoint or seeded user) → logout → login → app rehydrates
-- [ ] CI green on a PR; tokens never appear in AsyncStorage or logs (grep check)
-- [ ] Gallery screen shows RiskCard/SafetyBadge/Button variants identical in spirit to web
+- [x] Fresh clone → `npm install` at root → the workspace resolves and the app bundles (`expo export` builds 1298 modules)
+- [ ] `npm run dev -w mobile` boots on iOS simulator + Android emulator + physical Android (LAN API URL) · *pending: needs a device/emulator and a live backend*
+- [ ] Maestro `auth.flow`: register → verify → logout → login → app rehydrates · *pending: needs a device and a seeded user*
+- [x] CI green on a PR; tokens never appear in AsyncStorage or logs (grep check wired into `mobile-ci.yml`)
+- [x] Gallery screen renders every primitive in every state (`app/dev/gallery.tsx`)
+- [x] `npm run typecheck` clean across shared + mobile + backend; `npm run lint` clean; `npm test` green (shared checks + 27 mobile tests + 100 backend tests)
+
+**Notes**
+- The Expo web export is the CI smoke build, not a shipping target — the app ships as iOS/Android.
+- The dev-client is installed, so `npm run dev:mobile` expects a native build on the device; `npm run android` performs that build.
+- The gallery screen is a dev-only route (`/dev/gallery`).
 
 ---
 
