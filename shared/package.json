@@ -1,0 +1,22 @@
+{
+  "name": "@khetyatra/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Types, pricing maths, risk vocabulary and normalizers shared by the web and mobile apps",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsx src/pricing.check.ts",
+    "test": "tsx src/pricing.check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.9",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
