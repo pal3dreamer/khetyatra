@@ -138,7 +138,8 @@ admin:  … + Admin tab (user_type === 'admin')
 ```
 
 - Deep links (D6/D8): scheme `khetyatra://` + universal/app links on `https://khetyatra.app/**`.
-  Typed mapping in `core/deep-links.ts`: `khetyatra://alerts/warnings/W-…`, `khetyatra://booking/BC-…`, `khetyatra://auth/verify?token=…`, `khetyatra://farm/<slug>`.
+  Typed mapping in `core/deep-links.ts`: `khetyatra://alerts/warnings/<id-or-code>`, `khetyatra://booking/<id-or-code>`, `khetyatra://auth/verify?token=…`, `khetyatra://farm/<slug>`.
+  The parser must accept both the numeric id and the human code (`W-…` / `BC-…`): push notifications carry the numeric id (doc 01 §10.1 amendment 6) while web links use the code.
 - Push taps route through the same parser (notification `data.deep_link`, doc 01 §4.2).
 
 ## 5. Design system (ported from web tokens)

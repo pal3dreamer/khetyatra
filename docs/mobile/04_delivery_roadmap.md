@@ -1,6 +1,6 @@
 # 04 — Delivery Roadmap
 
-**Status:** Draft · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
+**Status:** Phase 1 complete · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
 Each phase ends with a **gate**: listed acceptance criteria must pass before the next phase starts. Estimates assume one full-stack engineer with AI assistance.
 
 ---
@@ -10,15 +10,15 @@ Each phase ends with a **gate**: listed acceptance criteria must pass before the
 **Tasks**
 - [x] Codebase exploration (backend / frontend / specs)
 - [x] Author `docs/mobile/00–04`
-- [ ] Walkthrough of the plan with stakeholder
-- [ ] Resolve approval-gate checklist (00 §8): D1–D14, scope, brand, D11
-- [ ] Add root `README.md` "Mobile Application" pointer section
+- [x] Walkthrough of the plan with stakeholder
+- [x] Resolve approval-gate checklist (00 §8): D1–D14, scope, brand, D11
+- [x] Add root `README.md` "Mobile Application" pointer section
 
 **Gate:** approval checklist signed off. *No code before this gate.*
 
 ---
 
-## Phase 1 — Backend readiness (5–7 d)
+## Phase 1 — Backend readiness (5–7 d) ✅ complete
 
 Everything in `docs/mobile/01`, in order:
 
@@ -31,12 +31,28 @@ Everything in `docs/mobile/01`, in order:
 7. **CS-G ops** — rate-limit keying by user, `/jobs/status`, zod on new endpoints, README/API-doc fixes.
 8. Extend `SYSTEM_UPGRADE_MANUAL.md` curl checklist for every new endpoint.
 
+**Delivered as seven commits on `feat/mobile-phase1-backend`:**
+
+| Commit | Contents |
+|---|---|
+| `chore(backend)` | `expo-server-sdk`, `multer` |
+| `feat(backend)` (CS-A) | `requireRole`/`requireAdmin`/`mustUser`, scoped escrow, admin gates, demo-fallback removal, env hygiene, always-on webhook signature, rate-limit keying |
+| `feat(backend)` (CS-B) | refresh-token sessions, `/auth/refresh|logout`, `PATCH /auth/me`, forgot/reset password, migration 004 |
+| `feat(backend)` (CS-D, CS-E) | `services/pagination.ts`, farm search filters, six paged list endpoints, month availability calendar |
+| `feat(backend)` (CS-C) | `pushService.ts`, `/devices`, `/notifications/unread-count`, notification push hook, `validate()` middleware, migration 005 |
+| `feat(backend)` (CS-F) | `POST /uploads/photos` (magic-byte sniffing, EXIF preserved, Supabase Storage / local dev) |
+| `feat(backend)` (CS-G) | `GET /jobs/status`, README API reference, upgrade-manual curl checklist |
+
 **Gate (security + contract):**
-- [ ] `npm test` — all old + new suites green
-- [ ] `npm run lint` clean; `tsc --noEmit` clean
-- [ ] **Web regression pass** (login, search, farm page, hold→checkout in test mode, notifications, admin login) — proves additive-only (D7)
-- [ ] Authz table test proves: anonymous/guest/host/admin get exactly 401/403/200 as specified
-- [ ] `docker compose up` runs the stack with jobs active (D11)
+- [x] `npm test` — all old + new suites green (**100 tests / 47 suites, 0 failures**)
+- [x] `npm run lint` clean; `tsc --noEmit` clean (backend) · frontend `tsc --noEmit` + `next build` clean
+- [ ] **Web regression pass** (login, search, farm page, hold→checkout in test mode, notifications, admin login) — proves additive-only (D7) · *pending: needs a live stack with real Supabase credentials*
+- [x] Authz table test proves: anonymous/guest/host/admin get exactly 401/403/200 as specified (`authz.test.ts`)
+- [ ] `docker compose up` runs the stack with jobs active (D11) · *pending: needs a live stack*
+- [x] Every commit type-checks and passes its own suite in isolation (26 → 44 → 58 → 73 → 83 → 95 → 100 tests)
+- [x] Smoke test against a locally running server: device register/unregister, unread-count, photo upload (real PNG → 201 + dimensions), jobs status (guest 403 / admin 200), availability validation (400) — and every DB-backed read returns the same mock-mode error it returned before Phase 1
+
+**Amendments to `docs/mobile/01`:** recorded in §10.1 — offset pagination, tokenless registration, `validate()` shipped with CS-C, admin-only job status, `notification_log` status columns, id-bearing deep links, magic-byte upload sniffing, validate-before-query on availability, one-time-use refresh rotation.
 
 ---
 

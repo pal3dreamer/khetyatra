@@ -236,3 +236,46 @@ Web's base64 path keeps working (no web changes, D7).
 **Phase 1 acceptance:** all existing suites (`npm test`: 4 suites) + new suites green; `npm run lint` clean; a curl script (extend `SYSTEM_UPGRADE_MANUAL.md` §4) exercises every new endpoint; web app regression pass (login, search, book, pay-test-mode, notifications) confirms additive-only promise.
 
 **Estimated effort:** 5–7 working days.
+
+---
+
+## 10. Delivery record & amendments
+
+**Status: delivered** on `feat/mobile-phase1-backend` (7 commits). Final state: **100 tests / 47 suites, 0 failures**; `tsc --noEmit` clean; every commit type-checks and passes its own suite in isolation (26 → 44 → 58 → 73 → 83 → 95 → 100 tests).
+
+| Commit | Work item | Notes |
+|---|---|---|
+| `chore(backend)` | deps | `expo-server-sdk@8`, `multer@2` |
+| `feat(backend)` | CS-A | security + authorization hardening |
+| `feat(backend)` | CS-B | sessions + password reset |
+| `feat(backend)` | CS-D + CS-E | pagination, search, calendar (one commit — they share `farmService`) |
+| `feat(backend)` | CS-C | push transport + devices |
+| `feat(backend)` | CS-F | photo uploads |
+| `feat(backend)` | CS-G | ops, job status, docs |
+
+### 10.1 Amendments to this document
+
+These deviate from the plan above. Each was forced by an implementation constraint, and none changes the contract the mobile app depends on.
+
+1. **Pagination is offset-based, not cursor-based** (§5). The spec text mentions `limit/cursor`; the implementation exposes `limit` + `offset`, with `cursor` accepted as a base64url-encoded offset alias so a client may keep using cursors. Rationale: PostgREST range queries and the Supabase JS client have no cursor primitive — a cursor would need a keyset column that does not exist on `farms`/`bookings`/`warnings`, and keyset paging cannot be made stable across the heterogeneous list endpoints without a per-table sort key. Offset paging matches every other paginated API in the ecosystem and the ≤50-row cap keeps it cheap. `services/pagination.ts` documents this in its header.
+
+2. **`POST /auth/register` stays tokenless** (§3). Only `login` returns a `refresh_token`; registration returns the created profile and the client logs in afterwards. Rationale: the verification email is the account-activation gate, so issuing a session before verification would let an unverified account hold a valid refresh token.
+
+3. **`validate()` (zod) ships with CS-C, not CS-G** (§8). The middleware was needed by the first new endpoint (`POST /devices`), so it landed one wave early. It is still applied to **new endpoints only** — no existing controller was refactored.
+
+4. **`GET /jobs/status` is admin-only.** The spec did not state an auth level. It exposes scheduler internals, so it is gated with `requireAdmin` (401 anonymous, 403 guest/host).
+
+5. **`notification_log` gains `status` and `provider_message_id`** (migration `005_push_delivery_status.sql`) rather than reusing `alert_deliveries.status` for both tables. `alert_deliveries.status` already exists with a `sent | delivered | failed` CHECK; `notification_log` had no status column at all, so it gets one plus the provider ticket id. Both are additive — the web reads only `is_read`.
+
+6. **Push deep links carry numeric ids** (`khetyatra://alerts/warnings/<id>`, `khetyatra://booking/<id>`) rather than the `W-…` / `BC-…` codes shown in §4.2. `notification_log` stores the warning/booking **id**, not the code; resolving codes would need a join per push. The mobile app resolves the id against `GET /warnings` / `GET /bookings` (the list endpoints the screen-flow table already specifies), and the backend's id-or-code lookups (`id.eq.…,warning_code.eq.…`) keep the code form working for `POST /warnings/:id/revoke` and `POST /bookings/:id/reschedule`. `core/deep-links.ts` should accept both forms.
+
+7. **Photo uploads sniff the format from magic bytes**, not the multipart `Content-Type` (client-controlled), and keep the original bytes so EXIF survives (§7 already required preserving EXIF). Dimensions are parsed from the file header; no `sharp` dependency and no re-encode.
+
+8. **The availability endpoint validates before it queries.** `GET /farms/:slug/availability` checks the `month` format and the `checkIn`/`checkOut` pair *before* resolving the farm, so a malformed request is a 400 regardless of whether the slug exists.
+
+9. **Refresh-token rotation is strictly one-time-use.** The old row is revoked with a conditional `revoked_at IS NULL` update *before* the new session is issued; a replayed or concurrently-rotated token matches no row and is rejected with 401.
+
+### 10.2 Not yet done
+
+- **Live-stack checks** — the web regression pass and `docker compose up` need a running stack with real Supabase credentials; the local environment runs in mock DB mode, so DB reads fail and writes are not persisted. The curl checklist in `SYSTEM_UPGRADE_MANUAL.md` §4 E–I is written and ready to run against staging. The new endpoints were smoke-tested against a locally running server (device register/unregister, unread-count, photo upload with a real PNG, jobs status, availability validation); every DB-backed read returns the same mock-mode error it returned before Phase 1.
+- **Real Expo push** — `sendPush` is exercised against a mocked transport in tests; a real device push is a Phase 4 task (it needs `EXPO_ACCESS_TOKEN` and a registered device).
