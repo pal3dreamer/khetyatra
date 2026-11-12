@@ -163,8 +163,10 @@ export async function sendVerificationEmail(
       : (ENV.CLIENT_URL || "http://localhost:3000");
 
   const verifyUrl = `${baseUrl}/login?verify_token=${encodeURIComponent(token)}`;
+  // Mobile deep link (Khetyatra app); harmless when the app isn't installed.
+  const mobileVerifyUrl = `khetyatra://auth/verify?token=${encodeURIComponent(token)}`;
 
-  const text = `Hello ${firstName},\n\nPlease verify your email for AgroSafe Travel by clicking this link:\n${verifyUrl}\n\nThis link will expire in 24 hours.\n\nSafe travels,\nAgroSafe Team`;
+  const text = `Hello ${firstName},\n\nPlease verify your email for AgroSafe Travel by clicking this link:\n${verifyUrl}\n\nOn the Khetyatra mobile app, use:\n${mobileVerifyUrl}\n\nThis link will expire in 24 hours.\n\nSafe travels,\nAgroSafe Team`;
 
   const html = emailShell(
     "Verify your email address",
@@ -176,6 +178,7 @@ export async function sendVerificationEmail(
       </div>
       <p style="font-size: 13px; color: #5a7566;">Or copy and paste this link in your browser:</p>
       <p class="alt-link">${verifyUrl}</p>
+      <p style="font-size: 13px; color: #5a7566;">Using the Khetyatra mobile app? <span class="alt-link">${mobileVerifyUrl}</span></p>
       <p style="font-size: 13px; color: #5a7566;">This verification link will expire in 24 hours. If you did not create an account on AgroSafe Travel, please ignore this email.</p>
     `
   );
@@ -188,6 +191,39 @@ export async function sendVerificationEmail(
   });
 
   return { ...res, verificationUrl: verifyUrl };
+}
+
+export async function sendPasswordResetEmail(
+  email: string,
+  firstName: string,
+  token: string
+): Promise<{ success: boolean; messageId?: string; simulated?: boolean; resetUrl?: string }> {
+  const resetDeepLink = `khetyatra://auth/reset?token=${encodeURIComponent(token)}`;
+
+  const text = `Hello ${firstName},\n\nSomeone requested a password reset for your AgroSafe Travel account.\n\nOpen the Khetyatra app and paste this code on the Reset Password screen:\n\n${token}\n\nOr tap (with the app installed):\n${resetDeepLink}\n\nThis code expires in 15 minutes. If you did not request this, you can safely ignore this email.\n\nSafe travels,\nAgroSafe Team`;
+
+  const html = emailShell(
+    "Reset your password",
+    `
+      <p>Hi ${firstName},</p>
+      <p>We received a request to reset your AgroSafe Travel password.</p>
+      <div style="text-align: center;">
+        <a href="${resetDeepLink}" class="btn" target="_blank">Open Khetyatra & Reset</a>
+      </div>
+      <p style="font-size: 13px; color: #5a7566;">App not installed? Open Khetyatra → Profile → Security → Reset password and enter this code:</p>
+      <p class="alt-link">${token}</p>
+      <p style="font-size: 13px; color: #5a7566;">This code expires in 15 minutes. If you did not request a password reset, please ignore this email.</p>
+    `
+  );
+
+  const res = await dispatchEmail({
+    to: email,
+    subject: "Reset your password — AgroSafe Travel",
+    text,
+    html,
+  });
+
+  return { ...res, resetUrl: resetDeepLink };
 }
 
 export async function sendHostBookingEmail(

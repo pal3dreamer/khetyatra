@@ -11,7 +11,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/tests/riskEngine.test.ts src/tests/bookingEngine.test.ts src/tests/photoVerification.test.ts src/tests/paymentWebhook.test.ts src/tests/authz.test.ts"
+    "test": "tsx --test src/tests/riskEngine.test.ts src/tests/bookingEngine.test.ts src/tests/photoVerification.test.ts src/tests/paymentWebhook.test.ts src/tests/authz.test.ts src/tests/authSession.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
