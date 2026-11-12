@@ -1,0 +1,109 @@
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { colors, radius, spacing, typography } from "../core/theme";
+
+export type ToastTone = "info" | "success" | "error";
+
+export interface Toast {
+  id: number;
+  message: string;
+  tone: ToastTone;
+}
+
+interface ToastContextValue {
+  show: (message: string, tone?: ToastTone) => void;
+  success: (message: string) => void;
+  error: (message: string) => void;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+const TONE: Record<ToastTone, { bg: string; fg: string }> = {
+  info: { bg: colors.ink[900], fg: colors.ink.white },
+  success: { bg: colors.successBg, fg: colors.success },
+  error: { bg: colors.dangerBg, fg: colors.danger },
+};
+
+const VISIBLE_MS = 3200;
+
+/**
+ * A minimal toast layer.
+ *
+ * Deliberately dependency-free: a bottom-anchored card that fades itself out.
+ * It must never block a screen or steal focus from a text field.
+ */
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toast, setToast] = useState<Toast | null>(null);
+  const opacity = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hide = useCallback(() => {
+    Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
+      setToast(null);
+    });
+  }, [opacity]);
+
+  const show = useCallback(
+    (message: string, tone: ToastTone = "info") => {
+      if (timer.current) clearTimeout(timer.current);
+      setToast({ id: Date.now(), message, tone });
+      opacity.setValue(0);
+      Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+      timer.current = setTimeout(hide, VISIBLE_MS);
+    },
+    [hide, opacity]
+  );
+
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      show,
+      success: (m: string) => show(m, "success"),
+      error: (m: string) => show(m, "error"),
+    }),
+    [show]
+  );
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      {toast ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.toast, { opacity }, { backgroundColor: TONE[toast.tone].bg }]}
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+        >
+          <Text style={[styles.message, typography.bodyStrong, { color: TONE[toast.tone].fg }]}>
+            {toast.message}
+          </Text>
+        </Animated.View>
+      ) : null}
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast(): ToastContextValue {
+  const ctx = useContext(ToastContext);
+  if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
+  return ctx;
+}
+
+const styles = StyleSheet.create({
+  toast: {
+    position: "absolute",
+    left: spacing.base,
+    right: spacing.base,
+    bottom: spacing.xxl,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.base,
+    shadowColor: colors.ink[900],
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  message: { textAlign: "center" },
+});
+
+export default ToastProvider;
