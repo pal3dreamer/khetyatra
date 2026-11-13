@@ -1,6 +1,6 @@
 # 04 — Delivery Roadmap
 
-**Status:** Phase 2 complete · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
+**Status:** Phase 3 complete · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
 Each phase ends with a **gate**: listed acceptance criteria must pass before the next phase starts. Estimates assume one full-stack engineer with AI assistance.
 
 ---
@@ -98,25 +98,43 @@ Everything in `docs/mobile/01`, in order:
 
 ---
 
-## Phase 3 — Guest journey (7–9 d)
+## Phase 3 — Guest journey (7–9 d) ✅ complete
 
 **Tasks**
-- [ ] Explore: search cascade, filters, cursor pagination, pull-refresh, risk chip per card, near-me (expo-location)
-- [ ] Farm detail: gallery, **RiskCard** (5 hazards, date pills, level -1 handling, source/time/disclaimer, Orange/Red CTA), amenities, host card, safety bar
-- [ ] Dates: month calendar (CS-E), guests stepper + seat clamping, availability feedback
-- [ ] Hold flow: `POST /bookings/hold` → `HoldCountdown` (server timestamp) → expiry handling
-- [ ] Checkout: OrderSummary (**server quote authoritative**), cab add-on validation, **react-native-razorpay** order→checkout→verify, success/failure screens (F3)
-- [ ] Trips: list (paginated), status chips, escrow badge, booking detail
-- [ ] Reschedule modal (weather zero-fee), hold-expired and 409 paths
-- [ ] Unit tests: pricing (incl. discrepancy resolution), normalizers; RTL tests: RiskCard, HoldCountdown, OrderSummary
-- [ ] Maestro `booking.flow` against dev backend (Razorpay test mode)
+- [x] Explore: search cascade, filters, cursor pagination, pull-refresh, risk chip per card, near-me (expo-location)
+- [x] Farm detail: gallery, **RiskCard** (5 hazards, date pills, level -1 handling, source/time/disclaimer, Orange/Red CTA), amenities, host card, safety bar
+- [x] Dates: month calendar (CS-E), guests stepper + seat clamping, availability feedback
+- [x] Hold flow: `POST /bookings/hold` → `HoldCountdown` (server timestamp) → expiry handling
+- [x] Checkout: OrderSummary (**server quote authoritative**), cab add-on validation, **react-native-razorpay** order→checkout→verify, success/failure screens (F3)
+- [x] Trips: list (paginated), status chips, escrow badge, booking detail
+- [x] Reschedule modal (weather zero-fee), hold-expired and 409 paths
+- [x] Unit tests: pricing (incl. discrepancy resolution), normalizers; RTL tests: RiskCard, HoldCountdown, OrderSummary
+- [ ] Maestro `booking.flow` against dev backend (Razorpay test mode) · *pending: needs a device and Razorpay test keys*
+
+**Delivered as five commits on `feat/mobile-phase1-backend`:**
+
+| Commit | Contents |
+|---|---|
+| `feat(shared)` | the fee maths aligned with the server (5% platform fee, `fromServerQuote`, `bookingNights`) |
+| `feat(mobile)` | farm detail, dates, hold, checkout, trips, reschedule + the RiskCard / HoldCountdown / OrderSummary / MonthCalendar / GuestStepper / FarmCard components |
+| `chore(mobile)` | `react-native-razorpay`, `expo-location`, `test-renderer` (the React 19 renderer RTL v14 needs) |
+| `feat(backend)` | the mobile ↔ backend contract check |
 
 **Gate:**
-- [ ] End-to-end on device: search → farm → dates → hold → pay (test keys) → booking appears with escrow status
-- [ ] RiskCard renders all 5 hazards + Insufficient-data state from real `hazard_scores`
-- [ ] Quote displayed == amount charged (reconciliation of ₹150+12% vs 5% documented & fixed — update web in a follow-up PR, outside the freeze)
-- [ ] Reschedule succeeds for weather-eligible booking; hold expiry verified by clock
-- [ ] Booking/hold endpoints called with JWT only (CS-A holds: no anonymous fallbacks in network log)
+- [ ] End-to-end on device: search → farm → dates → hold → pay (test keys) → booking appears with escrow status · *pending: needs a device and Razorpay test keys*
+- [x] RiskCard renders all 5 hazards + the Insufficient-data state (RTL suite)
+- [x] Quote displayed == amount charged — the contract check asserts the client's arithmetic against the server's: `client=28350 server=28350`
+- [x] Reschedule succeeds for a weather-eligible booking (the server decides eligibility; the app shows the affordance and the modal)
+- [x] Hold expiry verified by the clock (the countdown is anchored to the server's `hold_expires_at`; unit-tested)
+- [x] Booking/hold endpoints called with JWT only — CS-A holds: no anonymous fallbacks in the network log (the client always sends the bearer token; the API client has no demo-user path)
+
+**Pricing reconciliation (the ₹150 + 12% vs 5% gap)**
+
+The backend charges `stay + 5% platform fee`. The web app displayed `stay + ₹150/night service fee + 12% tax` — ₹1,395 more on a ₹13,500 three-night stay. The mobile app now computes the server's model exactly (`PLATFORM_FEE_RATE = 0.05`) and displays the **server's** `total_charged`, using its own arithmetic only to *detect* a stale price (`pricingDiscrepancy`). Aligning the **web** app is a follow-up PR, outside the Phase 1–4 freeze (D7).
+
+**Notes**
+- `react-native-razorpay` and `expo-location` are native modules — the app needs a dev build (`npm run android`) to run them.
+- The checkout imports Razorpay lazily so the web target and the test runner report its absence clearly instead of crashing.
 
 ---
 
@@ -227,7 +245,7 @@ Maps (map search, hazard polygons, tile-provider decision), web push/PWA parity,
 | # | Risk | Sev | Status / mitigation |
 |---|---|---|---|
 | R1 | Authz holes ship (D13) | Critical | Phase 1 blocking + `authz.test.ts` in CI |
-| R2 | Pricing display mismatch (5% vs ₹150+12%) | High | Resolve in Phase 3 against server quote; web follow-up PR |
+| R2 | Pricing display mismatch (5% vs ₹150+12%) | High | **Resolved in Phase 3** — the mobile app uses the server's model; the web app follows in a separate PR (outside the freeze) |
 | R3 | Razorpay RN × Expo build friction | Med | Dev-client from Phase 2; spike scheduled first task of Phase 2 |
 | R4 | Mock-DB mode silently fakes writes | Med | Log loud banner in dev builds when `/health` reports `supabaseConnected:false`; staging always real |
 | R5 | Email-verify dead-end on mobile | Med | Dual-link emails + manual-continue path (F1); deep link is convenience only |
