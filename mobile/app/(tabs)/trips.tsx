@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { bookingService } from "@/features/farms/service";
+import { bookingService } from "@/features/booking/service";
 import { Card, EmptyState, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
 import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
-import { formatDate } from "@khetyatra/shared";
+import { formatDate, normalizeBooking } from "@khetyatra/shared";
 
 export default function TripsScreen() {
   const { t } = useTranslation();
@@ -18,7 +18,7 @@ export default function TripsScreen() {
 
   const { data, isLoading, isRefetching, refetch, error } = useQuery({
     queryKey: ["bookings"],
-    queryFn: bookingService.list,
+    queryFn: async () => (await bookingService.list()).map(normalizeBooking),
   });
 
   const onRefresh = useCallback(async () => {
