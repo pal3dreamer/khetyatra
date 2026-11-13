@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 
-import { SERVICE_FEE_PER_NIGHT, TAX_RATE, quote, pricingDiscrepancy } from "./pricing.ts";
+import { PLATFORM_FEE_RATE, quote, pricingDiscrepancy, fromServerQuote, bookingNights } from "./pricing.ts";
 import { nightsBetween, addDays, monthBounds, todayISO } from "./dates.ts";
 import { RISK_LEVELS, isRebookingEligible, isElevated, HAZARD_LABELS } from "./risk.ts";
 import {
@@ -35,23 +35,49 @@ assert.equal(todayISO(new Date("2026-09-15T10:00:00Z")), "2026-09-15");
 assert.deepEqual(monthBounds("2027-02"), { start: "2027-02-01", end: "2027-02-28", days: 28 });
 assert.deepEqual(monthBounds("2028-02"), { start: "2028-02-01", end: "2028-02-29", days: 29 }, "leap year");
 
-// ── quote ───────────────────────────────────────────────────────────────────
+// ── quote (mirrors the server: stay + 5% platform fee) ──────────────────────
 const q = quote(4500, 3);
 assert.equal(q.stay, 13_500);
-assert.equal(q.serviceFee, 3 * SERVICE_FEE_PER_NIGHT);
-assert.equal(q.taxes, Math.round(13_500 * TAX_RATE));
-assert.equal(q.total, q.stay + q.serviceFee + q.taxes);
+assert.equal(q.platformFee, Math.round(13_500 * PLATFORM_FEE_RATE));
+assert.equal(q.platformFee, 675, "5% of 13,500");
+assert.equal(q.total, q.stay + q.platformFee);
+assert.equal(q.total, 14_175, "the amount the backend charges");
 
-// A zero-night quote must cost nothing — the booking button is disabled on it.
-assert.deepEqual(quote(4500, 0), { nights: 0, stay: 0, serviceFee: 0, taxes: 0, total: 0 });
-
-// Priced per person: two guests double the stay, not the service fee.
+// The fee is a percentage of the stay — not a flat per-night charge.
 const twoGuests = quote(4500, 3, 2);
 assert.equal(twoGuests.stay, 27_000);
-assert.equal(twoGuests.serviceFee, q.serviceFee, "service fee is per night, not per person");
+assert.equal(twoGuests.platformFee, Math.round(27_000 * PLATFORM_FEE_RATE));
 
-// Guest count is floored at 1 — a zero-guest booking must not be free.
-assert.equal(quote(4500, 2, 0).stay, quote(4500, 2, 1).stay);
+// A stay is always at least one night, and always at least one guest.
+assert.equal(quote(4500, 0).nights, 1, "the server floors nights at 1");
+assert.equal(quote(4500, 3, 0).guests, 1, "the server floors guests at 1");
+assert.equal(quote(4500, 3, 0).stay, quote(4500, 3, 1).stay);
+
+// ── bookingNights mirrors the server's ceil-based count ─────────────────────
+assert.equal(bookingNights("2026-09-15", "2026-09-18"), 3);
+assert.equal(bookingNights("2026-09-15", "2026-09-16"), 1);
+assert.equal(bookingNights("2026-09-15", "2026-09-15"), 1, "the server floors at 1");
+assert.equal(bookingNights("", "2026-09-18"), 1);
+assert.equal(bookingNights("2026-09-18", "2026-09-15"), 1, "a reversed range never goes below 1");
+
+// ── the server quote is the one that matters ────────────────────────────────
+const serverQuote = fromServerQuote({
+  nights: 3,
+  guests: 2,
+  nightlyRate: 4500,
+  maxGuests: 10,
+  availableSeats: 4,
+  stay_amount: 27_000,
+  platform_fee: 1350,
+  total_charged: 28_350,
+});
+assert.equal(serverQuote.stay, 27_000);
+assert.equal(serverQuote.platformFee, 1350);
+assert.equal(serverQuote.total, 28_350);
+
+// The client prediction matches the server for a normal stay.
+const predicted = quote(4500, 3, 2);
+assert.equal(pricingDiscrepancy(serverQuote.total, predicted), null, "client and server agree");
 
 // ── pricing discrepancy (server quote is authoritative) ──────────────────────
 assert.equal(pricingDiscrepancy(q.total, q), null, "matching totals agree");

@@ -69,6 +69,11 @@ export interface Booking {
 
 export type HazardType = "landslide" | "flood" | "cyclone" | "heat" | "thunderstorm";
 export type RiskLevelCode = 0 | 1 | 2 | 3;
+/**
+ * -1 means "insufficient data / beyond the forecast horizon". It is NOT a
+ * safe level and must never be rendered as Green (the backend's invariant 3).
+ */
+export type RiskLevel = RiskLevelCode | -1;
 export type RiskLevelName = "Green" | "Yellow" | "Orange" | "Red";
 export type RiskConfidence = "High" | "Medium" | "Low";
 
@@ -85,7 +90,7 @@ export interface HazardScore {
   farm_id: number;
   hazard: HazardType;
   date: string;
-  level: RiskLevelCode;
+  level: RiskLevel;
   level_name: RiskLevelName;
   confidence: RiskConfidence;
   horizon_label: "Forecast" | "Early estimate" | "Historical trend" | "Insufficient data";
@@ -120,7 +125,7 @@ export interface FarmRiskOverview {
   farm_id: number;
   farm_title: string;
   date: string;
-  overall_level: RiskLevelCode;
+  overall_level: RiskLevel;
   overall_level_name: RiskLevelName;
   overall_confidence: RiskConfidence;
   hazards: Record<HazardType, HazardScore>;
