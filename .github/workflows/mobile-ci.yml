@@ -58,6 +58,18 @@ jobs:
         run: npx expo export --platform web --output-dir dist --clear
         working-directory: mobile
 
+      # ── contract check (only when a backend is reachable) ─────────────────
+      # The mobile app and the backend meet over HTTP; this asserts the
+      # endpoints the app calls still exist and still answer in the shape the
+      # app's normalizers expect. It needs a running backend, so it only runs
+      # when the CI secret is configured.
+      - name: Contract check against the live backend
+        if: ${{ secrets.MOBILE_CONTRACT_API_URL != '' }}
+        run: npm run check:mobile-contract
+        working-directory: backend
+        env:
+          API_URL: ${{ secrets.MOBILE_CONTRACT_API_URL }}
+
       # ── hygiene ───────────────────────────────────────────────────────────
       # Tokens must never reach AsyncStorage or the log.
       - name: Hygiene — no tokens in AsyncStorage or logs
