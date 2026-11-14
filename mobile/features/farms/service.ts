@@ -21,6 +21,7 @@ export interface FarmFilters {
   state?: string;
   district?: string;
   category?: string;
+  host_id?: number;
   min_price?: number;
   max_price?: number;
   sort?: "price_asc" | "price_desc" | "newest";
@@ -57,6 +58,7 @@ export const farmService = {
         state: filters.state,
         district: filters.district,
         category: filters.category,
+        host_id: filters.host_id,
         min_price: filters.min_price,
         max_price: filters.max_price,
         sort: filters.sort,

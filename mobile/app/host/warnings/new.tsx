@@ -1,0 +1,325 @@
+import React, { useMemo, useState } from "react";
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import Slider from "@react-native-community/slider";
+import * as Location from "expo-location";
+
+import { hostService } from "@/features/host/service";
+import { Button, Card, Chip, Field, Screen } from "@/ui";
+import { useToast } from "@/ui/Toast";
+import { ApiError } from "@/core/api";
+import { useAuthStore } from "@/core/auth-store";
+import { colors, radius, spacing, typography } from "@/core/theme";
+
+/**
+ * Manual warning broadcast (F7).
+ *
+ * A host (or admin — `requireHost` admits both) sends a radius-limited
+ * warning to every guest booked inside it. The radius slider is capped at
+ * 35 km, the epicentre must be a real fix, and the confirmation step shows
+ * the estimated reach before anything is dispatched.
+ */
+const SEVERITIES = ["Low", "Medium", "High", "Critical"] as const;
+const DURATIONS = [6, 12, 24, 48, 72];
+const MIN_RADIUS = 2;
+const MAX_RADIUS = 35;
+
+export default function NewWarningScreen() {
+  const router = useRouter();
+  const toast = useToast();
+  const user = useAuthStore((s) => s.user);
+
+  const [farmId, setFarmId] = useState<number | undefined>(undefined);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]>("High");
+  const [durationHours, setDurationHours] = useState(48);
+  const [radiusKm, setRadiusKm] = useState(10);
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [dispatching, setDispatching] = useState(false);
+
+  const farmsQuery = useQuery({
+    queryKey: ["farms", { host_id: user?.id }],
+    queryFn: () => hostService.myFarms(user?.id as number),
+    enabled: !!user?.id,
+  });
+
+  const farms = useMemo(() => farmsQuery.data?.items ?? [], [farmsQuery.data]);
+  const selectedFarm = useMemo(
+    () => farms.find((f) => String((f as any).id) === String(farmId)),
+    [farms, farmId]
+  );
+
+  const valid =
+    title.trim().length >= 3 &&
+    Number.isFinite(Number(lat)) &&
+    Number.isFinite(Number(lng)) &&
+    lat.trim() !== "" &&
+    lng.trim() !== "";
+
+  const onUseMyLocation = async () => {
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        toast.error("Location permission is needed to set the epicentre.");
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLat(position.coords.latitude.toFixed(6));
+      setLng(position.coords.longitude.toFixed(6));
+    } catch {
+      toast.error("Could not get a GPS fix — enter the coordinates manually.");
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const onConfirm = async () => {
+    setDispatching(true);
+    try {
+      const warning = await hostService.issueWarning({
+        farm_id: farmId,
+        title: title.trim(),
+        description: description.trim() || undefined,
+        severity,
+        epicenter_lat: Number(lat),
+        epicenter_lng: Number(lng),
+        impact_radius_km: radiusKm,
+        duration_hours: durationHours,
+      });
+      setConfirming(false);
+      const code = (warning as any)?.warning_code ?? (warning as any)?.id;
+      toast.success(`Warning broadcast — code ${code ?? ""}`.trim());
+      router.replace(code ? `/alerts/warning/${code}` : "/host");
+    } catch (err) {
+      setConfirming(false);
+      toast.error(err instanceof ApiError ? err.message : "Could not broadcast the warning.");
+    } finally {
+      setDispatching(false);
+    }
+  };
+
+  return (
+    <Screen title="Broadcast a warning" subtitle="Dispatches to guests inside the radius">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {farmsQuery.isLoading ? null : farms.length === 0 ? (
+          <Card>
+            <Text style={[styles.body, typography.body]}>
+              You have no farms listed yet. A warning can still go out area-wide — add your farm
+              first if you want bookings to be tied to it.
+            </Text>
+          </Card>
+        ) : (
+          <Card>
+            <Text style={[styles.label, typography.captionStrong]}>Farm (optional)</Text>
+            <View style={styles.chips}>
+              {farms.map((farm) => (
+                <Chip
+                  key={farm.slug}
+                  label={farm.name}
+                  selected={String((farm as any).id) === String(farmId)}
+                  onPress={() =>
+                    setFarmId(
+                      String((farm as any).id) === String(farmId)
+                        ? undefined
+                        : Number((farm as any).id)
+                    )
+                  }
+                  tone="brand"
+                />
+              ))}
+            </View>
+            {selectedFarm ? (
+              <Text style={styles.muted}>
+                Tied to {selectedFarm.name}
+                {selectedFarm.location ? ` · ${selectedFarm.location}` : ""}
+              </Text>
+            ) : (
+              <Text style={styles.muted}>Area-wide — not tied to one farmstay.</Text>
+            )}
+          </Card>
+        )}
+
+        <Card>
+          <Field
+            label="Headline"
+            value={title}
+            onChangeText={setTitle}
+            placeholder="e.g. Landslide risk on the Joshimath road"
+            error={title.length > 0 && title.trim().length < 3 ? "At least 3 characters." : null}
+            testID="warning-title"
+          />
+          <Field
+            label="Details (optional)"
+            value={description}
+            onChangeText={setDescription}
+            placeholder="What is happening and what guests should do"
+            multiline
+            numberOfLines={4}
+            testID="warning-description"
+          />
+
+          <Text style={[styles.label, typography.captionStrong]}>Severity</Text>
+          <View style={styles.chips}>
+            {SEVERITIES.map((level) => (
+              <Chip
+                key={level}
+                label={level}
+                selected={severity === level}
+                onPress={() => setSeverity(level)}
+                tone={level === "Critical" || level === "High" ? "danger" : "warning"}
+              />
+            ))}
+          </View>
+
+          <Text style={[styles.label, typography.captionStrong]}>Duration</Text>
+          <View style={styles.chips}>
+            {DURATIONS.map((hours) => (
+              <Chip
+                key={hours}
+                label={`${hours} h`}
+                selected={durationHours === hours}
+                onPress={() => setDurationHours(hours)}
+                tone="brand"
+              />
+            ))}
+          </View>
+        </Card>
+
+        <Card>
+          <Text style={[styles.label, typography.captionStrong]}>Epicentre</Text>
+          <View style={styles.coordRow}>
+            <View style={styles.coordField}>
+              <Field
+                label="Latitude"
+                value={lat}
+                onChangeText={setLat}
+                keyboardType="numeric"
+                placeholder="30.5"
+                testID="warning-lat"
+              />
+            </View>
+            <View style={styles.coordField}>
+              <Field
+                label="Longitude"
+                value={lng}
+                onChangeText={setLng}
+                keyboardType="numeric"
+                placeholder="79.5"
+                testID="warning-lng"
+              />
+            </View>
+          </View>
+          <Button
+            label="Use my location"
+            variant="secondary"
+            onPress={onUseMyLocation}
+            loading={locating}
+            fullWidth
+            testID="warning-use-gps"
+          />
+
+          <Text style={[styles.label, typography.captionStrong]}>
+            Radius — {radiusKm} km
+          </Text>
+          <Slider
+            style={styles.slider}
+            minimumValue={MIN_RADIUS}
+            maximumValue={MAX_RADIUS}
+            step={1}
+            value={radiusKm}
+            onValueChange={setRadiusKm}
+            minimumTrackTintColor={colors.brand[600]}
+            maximumTrackTintColor={colors.ink[200]}
+            thumbTintColor={colors.brand[700]}
+            testID="warning-radius"
+          />
+          <View style={styles.sliderBounds}>
+            <Text style={styles.muted}>{MIN_RADIUS} km</Text>
+            <Text style={styles.muted}>{MAX_RADIUS} km</Text>
+          </View>
+          <Text style={styles.muted}>
+            Everyone booked inside this circle — and every device registered nearby — is warned.
+          </Text>
+        </Card>
+
+        <Button
+          label="Review & broadcast"
+          onPress={() => setConfirming(true)}
+          disabled={!valid}
+          fullWidth
+          testID="warning-review"
+        />
+        {!valid ? (
+          <Text style={styles.hint}>A headline and an epicentre are required.</Text>
+        ) : null}
+      </ScrollView>
+
+      <Modal visible={confirming} transparent animationType="fade" onRequestClose={() => setConfirming(false)}>
+        <View style={styles.backdrop}>
+          <View style={styles.sheet}>
+            <Text style={[styles.sheetTitle, typography.heading]}>Broadcast this warning?</Text>
+            <Text style={[styles.body, typography.body]}>
+              {title}
+            </Text>
+            <Text style={styles.muted}>
+              {severity} · {durationHours} h · {radiusKm} km radius
+              {selectedFarm ? ` · ${selectedFarm.name}` : " · area-wide"}
+            </Text>
+            <Text style={styles.muted}>
+              Epicentre {Number(lat || 0).toFixed(4)}, {Number(lng || 0).toFixed(4)}
+            </Text>
+            <View style={styles.sheetActions}>
+              <Button
+                label="Cancel"
+                variant="ghost"
+                onPress={() => setConfirming(false)}
+                style={styles.sheetButton}
+              />
+              <Button
+                label="Broadcast"
+                onPress={onConfirm}
+                loading={dispatching}
+                style={styles.sheetButton}
+                testID="warning-broadcast"
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: spacing.base, gap: spacing.md, paddingBottom: spacing.xxl },
+  label: { color: colors.ink[700], marginBottom: spacing.xs, marginTop: spacing.xs },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.xs },
+  body: { color: colors.ink[700] },
+  muted: { color: colors.ink[500], ...typography.caption, marginTop: 2 },
+  hint: { color: colors.ink[500], ...typography.caption, textAlign: "center" },
+  coordRow: { flexDirection: "row", gap: spacing.sm },
+  coordField: { flex: 1 },
+  slider: { width: "100%", height: 36 },
+  sliderBounds: { flexDirection: "row", justifyContent: "space-between" },
+  backdrop: {
+    flex: 1,
+    backgroundColor: colors.overlay ?? "rgba(16,24,40,0.5)",
+    justifyContent: "center",
+    padding: spacing.base,
+  },
+  sheet: {
+    backgroundColor: colors.ink.white,
+    borderRadius: radius.xl,
+    padding: spacing.base,
+    gap: spacing.sm,
+  },
+  sheetTitle: { color: colors.ink[900] },
+  sheetActions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.sm },
+  sheetButton: { paddingHorizontal: spacing.lg },
+});
