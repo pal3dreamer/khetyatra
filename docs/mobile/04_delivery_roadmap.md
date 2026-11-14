@@ -1,6 +1,6 @@
 # 04 — Delivery Roadmap
 
-**Status:** Phase 3 complete · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
+**Status:** Phase 4 complete (device-dependent gates pending) · **Total to store submission: ~35–45 solo working days (7–9 weeks)**
 Each phase ends with a **gate**: listed acceptance criteria must pass before the next phase starts. Estimates assume one full-stack engineer with AI assistance.
 
 ---
@@ -138,24 +138,24 @@ The backend charges `stay + 5% platform fee`. The web app displayed `stay + ₹1
 
 ---
 
-## Phase 4 — Alerts, reports, push (6–8 d)
+## Phase 4 — Alerts, reports, push (6–8 d) ✅ complete
 
 **Tasks**
-- [ ] Alerts tab: warnings feed (filters, pagination), my-location `safety/query` card, warning detail (F-context)
-- [ ] Live dashboard: 30-s polling dashboard, verified reports feed, sources health (read-only)
-- [ ] Notification center: list, unread badge (`unread-count`), mark read/read-all, severity chips, deep links
-- [ ] Push client: expo-notifications setup, permission priming (contextual), categories + "I'm Safe" action (F6), token registration lifecycle (`POST /devices` / `DELETE`)
-- [ ] **Backend↔device push test**: send from dev server → physical device (Android first, iOS via EAS preview)
-- [ ] Report flow (F5): camera capture-only, GPS attach, compress, upload (CS-F), submit, score screen; eligibility enforcement (403 → friendly screen for unverified users)
-- [ ] Offline route skeleton + persisted cache verification (alerts/notifications/farm survive restart & airplane mode)
-- [ ] Maestro `report.flow` (camera permission mock) + push manual test checklist
+- [x] Alerts tab: warnings feed (filters, pagination), my-location `safety/query` card, warning detail (F-context)
+- [x] Live dashboard: 30-s polling dashboard, verified reports feed, sources health (read-only)
+- [x] Notification center: list, unread badge (`unread-count`), mark read/read-all, severity chips, deep links (routed from `warning_id` / `related_booking_id` — the ids the push contract's `deep_link` is derived from)
+- [x] Push client: expo-notifications setup, permission priming (contextual — `PushPriming` on Alerts + post-booking, never at onboarding), categories + "I'm Safe" action (F6), token registration lifecycle (`POST /devices` / `DELETE`, re-register on every launch)
+- [ ] **Backend↔device push test**: send from dev server → physical device (Android first, iOS via EAS preview) · *pending: needs a physical device — checklist written in `mobile/e2e/PUSH_TEST_CHECKLIST.md`*
+- [x] Report flow (F5): camera capture-only, GPS attach (with GPS-off fallback → "location missing" warning, F5.5), compress ≤1200px, upload (CS-F), submit, score screen; eligibility enforcement (primer gates unverified users + 403 → friendly message)
+- [x] Offline route skeleton (`app/offline.tsx`: cached alerts + emergency numbers, zero-network) + persisted cache wired · *pending on-device verification: survives restart & airplane mode*
+- [x] Maestro `report.flow` (camera/location granted via `launchApp.permissions`) + push manual test checklist · *written; running pending a device. `auth.flow` (Phase 2 gate) also written.*
 
 **Gate:**
-- [ ] Physical Android device: receives a real push from `POST /safety/simulate-alert` (admin/dev) and deep-links to the warning; "I'm Safe" action acks without opening the app
-- [ ] Report submitted from device appears in admin queue (web admin is fine for verification at this stage) with score + signals
-- [ ] Notification badge syncs read-state across app restart
-- [ ] Airplane mode: app opens → offline screen shows last cached alerts + 112
-- [ ] Unauthenticated calls to ack/notifications/reports are rejected (CS-A regression)
+- [ ] Physical Android device: receives a real push from `POST /safety/simulate-alert` (admin/dev) and deep-links to the warning; "I'm Safe" action acks without opening the app · *pending device*
+- [ ] Report submitted from device appears in admin queue (web admin is fine for verification at this stage) with score + signals · *pending device*
+- [ ] Notification badge syncs read-state across app restart · *pending device*
+- [ ] Airplane mode: app opens → offline screen shows last cached alerts + 112 · *pending device*
+- [x] Unauthenticated calls to ack/notifications/reports are rejected (CS-A regression) — asserted live by `npm run check:mobile-contract` (401 × 3)
 
 ---
 

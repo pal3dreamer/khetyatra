@@ -532,7 +532,7 @@ the web app through [`shared/`](./shared/).
 
 ```
 .
-├── backend/     Express + TypeScript API (unchanged by the mobile work)
+├── backend/     Express + TypeScript API (additively extended for mobile — docs/mobile/01)
 ├── frontend/    Next.js 15 web app (frozen — bugfixes only)
 ├── shared/      @khetyatra/shared — types, pricing maths, risk vocabulary, normalizers
 ├── mobile/      @khetyatra/mobile — the Expo app
@@ -559,8 +559,8 @@ a physical device needs your LAN address.
 | 0 | Planning (`docs/mobile/00–04`) | ✅ |
 | 1 | Backend readiness — security, refresh sessions, push, pagination, calendar, uploads, ops | ✅ |
 | 2 | Scaffold, design system, auth | ✅ |
-| 3 | Guest journey — search → dates → hold → Razorpay checkout | ⬜ |
-| 4 | Alerts, hazard reporting, push | ⬜ |
+| 3 | Guest journey — search → dates → hold → Razorpay checkout | ✅ |
+| 4 | Alerts, hazard reporting, push *(device gates pending)* | ✅ |
 | 5 | Host + admin consoles | ⬜ |
 
 ### Checks

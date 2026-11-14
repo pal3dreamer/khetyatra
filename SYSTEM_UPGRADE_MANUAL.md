@@ -327,6 +327,7 @@ curl -s "http://localhost:5000/api/safety/sources/health" | jq
 ```bash
 curl -s -X POST http://localhost:5000/api/safety/simulate-alert \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ADMIN_JWT" \
   -d '{
     "farm_id": 1,
     "event": "Cloudburst Warning",
@@ -335,6 +336,7 @@ curl -s -X POST http://localhost:5000/api/safety/simulate-alert \
     "description": "Flash flood risk elevated in Chamoli corridor."
   }' | jq
 ```
+*Note:* admin-only since the CS-A hardening — anonymous calls return 401.
 
 #### E. Test Mobile Session Flow (CS-B):
 ```bash
