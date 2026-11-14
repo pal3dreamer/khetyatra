@@ -89,6 +89,18 @@ export const authService = {
     }
   },
 
+  /** Sign out everywhere — revokes every refresh session the account holds. */
+  async logoutAll(): Promise<void> {
+    const refreshToken = authActions.getRefreshToken();
+    try {
+      await apiPost("/auth/logout", { refresh_token: refreshToken ?? "", all: true });
+    } catch {
+      // Same contract as logout: the local session is discarded regardless.
+    } finally {
+      await authActions.clear();
+    }
+  },
+
   async me(): Promise<SessionUser> {
     const res = await apiGet<SessionUser>("/auth/me");
     const user = res.data;
