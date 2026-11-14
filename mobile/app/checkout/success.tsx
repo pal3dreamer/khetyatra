@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { Button, Card, Screen } from "@/ui";
+import { PushPriming } from "@/features/push/PushPriming";
 import { colors, radius, spacing, typography } from "@/core/theme";
 
 /**
@@ -33,6 +34,8 @@ export default function CheckoutSuccessScreen() {
           safely — and refunded in full if an official Orange or Red alert covers your stay.
         </Text>
       </Card>
+
+      <PushPriming context="booking" />
 
       <Button
         label="View my trips"

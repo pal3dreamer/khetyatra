@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { bookingService } from "@/features/booking/service";
 import { farmService } from "@/features/farms/service";
+import { warningService } from "@/features/alerts/service";
 import { MonthCalendar } from "@/features/booking/components/MonthCalendar";
 import { Button, Card, Chip, EmptyState, Screen, Skeleton } from "@/ui";
 import { useToast } from "@/ui/Toast";
@@ -24,6 +25,8 @@ export default function TripDetailScreen() {
   const toast = useToast();
 
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [acked, setAcked] = useState(false);
+  const [acking, setAcking] = useState(false);
 
   const bookingQuery = useQuery({
     queryKey: ["booking", id],
@@ -35,7 +38,23 @@ export default function TripDetailScreen() {
     enabled: !!id,
   });
 
+  // F4c: "I'm Safe" is offered when an active alert covers this stay.
+  const alertQuery = useQuery({
+    queryKey: ["warnings", { status: "Active" }],
+    queryFn: () => warningService.list({ status: "Active", limit: 20 }),
+    enabled: !!bookingQuery.data?.farmSlug,
+  });
+
   const booking = bookingQuery.data;
+  const coveringAlert = (() => {
+    const items = alertQuery.data?.items ?? [];
+    if (!booking) return null;
+    return (
+      items.find(
+        (w) => w.farmSlug && w.farmSlug === booking.farmSlug
+      ) ?? null
+    );
+  })();
 
   if (bookingQuery.isLoading) {
     return (
@@ -62,6 +81,21 @@ export default function TripDetailScreen() {
     Held_In_Escrow: "Held in escrow",
     Released_To_Host: "Released to host",
     Refunded_To_Guest: "Refunded",
+  };
+
+  // F4c — "I'm Safe" for an alert that covers this stay.
+  const onImSafe = async () => {
+    if (!coveringAlert) return;
+    setAcking(true);
+    try {
+      await warningService.acknowledge(coveringAlert.id);
+      setAcked(true);
+      toast.success("You're marked safe — thank you.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not record your check-in.");
+    } finally {
+      setAcking(false);
+    }
   };
 
   return (
@@ -108,6 +142,34 @@ export default function TripDetailScreen() {
           testID="open-reschedule"
         />
       </Card>
+
+      {coveringAlert ? (
+        acked ? (
+          <Card style={styles.alertCard}>
+            <Text style={[styles.alertTitle, typography.heading]}>{"You're marked safe"}</Text>
+            <Text style={[styles.body, typography.body]}>
+              Thank you — the response team has been told you checked in. You can move your dates
+              free of charge while this alert is active.
+            </Text>
+          </Card>
+        ) : (
+          <Card style={styles.alertCard}>
+            <Text style={[styles.alertTitle, typography.heading]}>An alert covers your stay</Text>
+            <Text style={[styles.body, typography.body]}>
+              {coveringAlert.title} ({coveringAlert.severity}). Tell us you are safe so the
+              response team can focus on the guests who have not checked in.
+            </Text>
+            <Button
+              label="I'm Safe"
+              onPress={onImSafe}
+              loading={acking}
+              fullWidth
+              style={styles.action}
+              testID="im-safe"
+            />
+          </Card>
+        )
+      ) : null}
 
       <RescheduleModal
         visible={rescheduleOpen}
@@ -247,6 +309,8 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.ink[900], marginBottom: spacing.xs },
   body: { color: colors.ink[700] },
   action: { marginTop: spacing.md, alignSelf: "flex-start" },
+  alertCard: { backgroundColor: colors.dangerBg, borderColor: colors.danger + "33" },
+  alertTitle: { color: colors.danger, marginBottom: spacing.xs },
   modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: "flex-end" },
   modalSheet: {
     backgroundColor: colors.ink[50],
