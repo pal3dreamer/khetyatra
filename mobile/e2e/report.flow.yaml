@@ -1,0 +1,48 @@
+# Report flow (F5) — camera capture → GPS attach → submit → score screen.
+#
+# Prerequisites:
+#   - a signed-in, email-verified guest/host test account (eligibility is
+#     enforced server-side: 403 for unverified accounts)
+#   - a device/emulator with a camera; GPS on for the happy path
+#
+# Run:  maestro test mobile/e2e/report.flow.yaml
+#
+# Permission note: launchApp grants camera + location for this flow, so the
+# in-app permission screens are skipped. To test the permission-denied path
+# instead, drop the `permissions` block and deny at the OS prompt.
+appId: com.khetyatra.app
+---
+- launchApp:
+    permissions:
+      camera: allow
+      location: allow
+
+# Entry point: the report CTA on the Alerts tab (F5.1).
+- tapOn: "Alerts"
+- assertVisible: "Check the safety of my area"
+- tapOn: "Report a hazard you can see"
+- assertVisible: "Report a hazard"
+
+# Privacy primer — eligibility is explained before any permission is asked.
+- assertVisible: "Who can file"
+- tapOn: "Open the camera"
+- assertVisible: "Capture-only — no gallery"
+
+# Capture-only camera: no gallery affordance exists on this screen.
+- assertNotVisible: "Choose from library"
+- tapOn: "Capture"
+- assertVisible: "Review your photo"
+
+# The review screen must show the GPS fix (or the missing-location warning).
+- assertVisible: "GPS"
+- assertVisible: "Captured"
+
+# Hazard type defaults to the first chip; details are optional.
+- tapOn: "Submit for review"
+- assertVisible: "Report received"
+
+# Score + plain-language next steps (never "auto-published").
+- assertVisible: "credibility score out of 100"
+- assertVisible: "What happens next"
+- tapOn: "Back to explore"
+- assertVisible: "Explore"

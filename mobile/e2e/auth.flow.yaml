@@ -1,0 +1,35 @@
+# Auth flow (Phase 2 gate) — login → app rehydrates → logout → login again.
+#
+# Prerequisites: a seeded test account (guest) with a known password.
+# Registration + email verification are NOT scripted here: the verify token
+# arrives by email, which a CI emulator cannot capture without a mail sink.
+# Test that path manually against the dev backend (see docs/mobile/03 §F1).
+#
+# Run:  maestro test mobile/e2e/auth.flow.yaml
+appId: com.khetyatra.app
+env:
+  TEST_EMAIL: guest@example.test
+  TEST_PASSWORD: test-password-123
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+
+# Sign out from Profile.
+- tapOn: "Profile"
+- tapOn: "Sign out"
+- assertVisible: "Sign in"
+
+# Log back in — the session must rehydrate from SecureStore on success.
+- inputText: "${TEST_EMAIL}"
+- tapOn: "Password"
+- inputText: "${TEST_PASSWORD}"
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+
+# The tabs come back with the signed-in user's data.
+- tapOn: "Trips"
+- assertVisible: "My trips"
