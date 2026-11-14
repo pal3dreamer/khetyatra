@@ -27,13 +27,21 @@ import { OfflineBanner } from "@/ui/OfflineBanner";
 import { colors } from "@/core/theme";
 
 /** Routes that require a signed-in user. */
-const PROTECTED = ["/trips", "/profile", "/alerts"];
+const PROTECTED = ["/trips", "/profile", "/alerts", "/host", "/admin", "/settings"];
 /** Routes only a signed-out user may see. */
 const AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/verify", "/auth/forgot-password", "/auth/reset-password"];
+
+/** The lowest role that may open a path (docs/mobile/03 §2.6–2.7). */
+function roleAllows(role: string, path: string): boolean {
+  if (path.startsWith("/admin")) return role === "admin";
+  if (path.startsWith("/host")) return role === "host" || role === "admin";
+  return true;
+}
 
 export default function RootLayout() {
   const hydrated = useAuthStore((s) => s.hydrated);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const role = useAuthStore((s) => s.user?.user_type) ?? "guest";
   const hydrate = useAuthStore((s) => s.hydrate);
   const segments = useSegments();
   const router = useRouter();
@@ -77,6 +85,20 @@ export default function RootLayout() {
       router.replace("/auth/login");
     }
   }, [hydrated, accessToken, segments, router]);
+
+  // Role guard — runs on every navigation, so a guest deep-linking straight
+  // to /admin (or a guest to /host) is redirected instead of seeing it.
+  // Signed out → login with a redirect back; signed in → home.
+  useEffect(() => {
+    if (!hydrated) return;
+    const path = `/${segments.join("/")}`;
+    if (roleAllows(role, path)) return;
+    if (!accessToken) {
+      router.replace(`/auth/login?redirect=${encodeURIComponent(path)}` as any);
+    } else {
+      router.replace("/");
+    }
+  }, [hydrated, accessToken, role, segments, router]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

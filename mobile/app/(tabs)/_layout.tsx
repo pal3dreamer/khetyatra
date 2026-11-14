@@ -5,19 +5,28 @@ import type { ColorValue } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 
 import { colors, typography } from "@/core/theme";
+import { useAuthStore } from "@/core/auth-store";
 import { notificationService } from "@/features/alerts/service";
 
 /** Icon props are typed explicitly so the vector-icon colour prop is never widened. */
 type TabIconProps = { color: ColorValue; size: number; focused: boolean };
 
 /**
- * The bottom tab bar.
+ * The bottom tab bar — role-aware (Phase 5).
  *
- * Five tabs, matching the app's five jobs: explore, my trips, alerts,
- * notifications, profile. Icons come from the bundled vector-icons font (no
- * extra install, no network).
+ * Everyone gets the five guest tabs; a host gains a Host console and an
+ * admin gains an Admin console, each hidden with `href: null` for roles that
+ * may not use it. Hiding is presentation only: the routes still exist, and
+ * `app/_layout.tsx` enforces the role guard for direct deep links.
+ *
+ * One role, one console — `users.user_type` is a single value, so a user
+ * never sees both console tabs.
  */
 export default function TabsLayout() {
+  const role = useAuthStore((s) => s.user?.user_type) ?? "guest";
+  const isHost = role === "host" || role === "admin";
+  const isAdmin = role === "admin";
+
   const unread = useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: () => notificationService.unreadCount(),
@@ -78,6 +87,26 @@ export default function TabsLayout() {
               size={size}
               color={String(color)}
             />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="host"
+        options={{
+          title: "Host",
+          href: isHost ? "/host" : null,
+          tabBarIcon: ({ color, size, focused }: TabIconProps) => (
+            <Ionicons name={focused ? "business" : "business-outline"} size={size} color={String(color)} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="admin"
+        options={{
+          title: "Admin",
+          href: isAdmin ? "/admin" : null,
+          tabBarIcon: ({ color, size, focused }: TabIconProps) => (
+            <Ionicons name={focused ? "shield-checkmark" : "shield-checkmark-outline"} size={size} color={String(color)} />
           ),
         }}
       />
