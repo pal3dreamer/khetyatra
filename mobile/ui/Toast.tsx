@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing, typography } from "../core/theme";
 
@@ -36,6 +36,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Never let the auto-hide timer outlive the provider: after unmount it
+  // would animate a detached node and setState on a dead tree.
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
 
   const hide = useCallback(() => {
     Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
