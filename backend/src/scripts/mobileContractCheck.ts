@@ -146,6 +146,42 @@ const run = async () => {
   check("GET /bookings returns the trips list", bookings.status === 200 || isTransportError(bookings),
     `status=${bookings.status}`);
 
+  // ── Phase 4: alerts, notifications, reports ──────────────────────────────
+  const warnings = await call("GET", "/warnings?status=Active&limit=5");
+  check("GET /warnings returns the alerts feed", warnings.status === 200 || isTransportError(warnings),
+    `status=${warnings.status}`);
+
+  const warningsFiltered = await call("GET", "/warnings?severity=High&limit=5");
+  check("GET /warnings accepts the severity filter", warningsFiltered.status === 200 || isTransportError(warningsFiltered),
+    `status=${warningsFiltered.status}`);
+
+  const notifications = await call("GET", "/notifications?limit=5", { token: guest });
+  check("GET /notifications returns the inbox", notifications.status === 200 || isTransportError(notifications),
+    `status=${notifications.status}`);
+
+  const unread = await call("GET", "/notifications/unread-count", { token: guest });
+  check("GET /notifications/unread-count", unread.status === 200 || isTransportError(unread),
+    `status=${unread.status}`);
+
+  const sources = await call("GET", "/safety/sources/health");
+  check("GET /safety/sources/health", sources.status === 200 || isTransportError(sources),
+    `status=${sources.status}`);
+
+  // "I'm Safe" must be attributable — an anonymous ack is rejected (CS-A).
+  const anonAck = await call("POST", "/safety/alerts/1/ack");
+  check("POST /safety/alerts/:id/ack without a token is 401", anonAck.status === 401,
+    `status=${anonAck.status}`);
+
+  const anonReports = await call("POST", "/reports", {
+    body: { photo_url: "https://example.test/a.jpg", latitude: 30.5, longitude: 79.5 },
+  });
+  check("POST /reports without a token is 401", anonReports.status === 401,
+    `status=${anonReports.status}`);
+
+  const anonNotifications = await call("GET", "/notifications");
+  check("GET /notifications without a token is 401", anonNotifications.status === 401,
+    `status=${anonNotifications.status}`);
+
   // ── Auth ──────────────────────────────────────────────────────────────────
   const me = await call("GET", "/auth/me", { token: guest });
   check("GET /auth/me", me.status === 200 || me.status === 404 || isTransportError(me), `status=${me.status}`);
