@@ -3,13 +3,25 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useQuery } from "@tanstack/react-query";
 
 import "@/core/i18n";
 import { QueryProvider, queryClient } from "@/core/query-client";
 import { wireApiToAuth, authService } from "@/core/auth-service";
 import { useAuthStore } from "@/core/auth-store";
-import { listenToDeepLinks } from "@/core/deep-links";
-import { ToastProvider } from "@/ui/Toast";
+import { getInitialLink, listenToDeepLinks, resolveIncomingLink } from "@/core/deep-links";
+import {
+  configurePushHandler,
+  ensureAndroidChannel,
+  ensureNotificationCategories,
+  IM_SAFE_ACTION,
+  onNotificationReceived,
+  onNotificationOpened,
+  syncDeviceRegistration,
+  setBadgeCount,
+} from "@/features/push/push-client";
+import { notificationService, warningService } from "@/features/alerts/service";
+import { ToastProvider, useToast } from "@/ui/Toast";
 import { ErrorBoundary } from "@/ui/ErrorBoundary";
 import { OfflineBanner } from "@/ui/OfflineBanner";
 import { colors } from "@/core/theme";
@@ -39,13 +51,6 @@ export default function RootLayout() {
       void authService.me().catch(() => undefined);
     }
   }, [hydrated, accessToken]);
-
-  // Deep links (khetyatra://… and https://khetyatra.app/…).
-  useEffect(() => {
-    return listenToDeepLinks((route) => {
-      router.push(route as any);
-    });
-  }, [router]);
 
   // Auth guard — runs once per session change, after hydration.
   useEffect(() => {
@@ -81,6 +86,7 @@ export default function RootLayout() {
             <ErrorBoundary reset={() => queryClient.clear()}>
               <StatusBar style="dark" />
               <OfflineBanner />
+              <PushBridge />
               <Stack
                 screenOptions={{
                   headerStyle: { backgroundColor: colors.ink.white },
@@ -93,7 +99,7 @@ export default function RootLayout() {
                 <Stack.Screen name="auth/login" options={{ title: "Sign in" }} />
                 <Stack.Screen name="auth/register" options={{ title: "Create account" }} />
                 <Stack.Screen name="auth/verify" options={{ title: "Verify email" }} />
-                <Stack.Screen name="auth/forgot-password" options={{ title: "Reset password" }} />
+                <Stack.Screen name="auth/forgot-password" options={{ title: "Forgot password" }} />
                 <Stack.Screen name="auth/reset-password" options={{ title: "New password" }} />
                 <Stack.Screen name="dev/gallery" options={{ title: "Component gallery" }} />
               </Stack>
@@ -103,4 +109,110 @@ export default function RootLayout() {
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+}
+
+/**
+ * Push + deep-link bridge.
+ *
+ * Lives inside the toast provider so a foreground notification can show an
+ * in-app toast (F6.2) and the "I'm Safe" action can confirm itself (F6.4).
+ * Owns: OS configuration, device registration, warm + cold-start links, the
+ * action-button ack, and the app-icon badge.
+ */
+function PushBridge() {
+  const router = useRouter();
+  const toast = useToast();
+  const hydrated = useAuthStore((s) => s.hydrated);
+  const accessToken = useAuthStore((s) => s.accessToken);
+
+  const unread = useQuery({
+    queryKey: ["notifications", "unread-count"],
+    queryFn: () => notificationService.unreadCount(),
+    enabled: !!accessToken,
+    refetchInterval: 60_000,
+  });
+
+  // Configure the OS side once: handler, Android channel, action buttons.
+  useEffect(() => {
+    configurePushHandler();
+    void ensureAndroidChannel();
+    void ensureNotificationCategories();
+  }, []);
+
+  // Re-register the device after every sign-in — a token the server has
+  // never seen gets no pushes, and tokens change across reinstalls.
+  useEffect(() => {
+    if (!hydrated || !accessToken) return;
+    void syncDeviceRegistration();
+  }, [hydrated, accessToken]);
+
+  // Warm deep links (khetyatra://… and https://khetyatra.app/…).
+  useEffect(() => {
+    return listenToDeepLinks((route) => {
+      router.push(route as any);
+    });
+  }, [router]);
+
+  // Cold start: wait for the session to hydrate before navigating, and send
+  // an unauthenticated guest to login with a redirect back (F6.3).
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    void getInitialLink().then((url) => {
+      if (cancelled || !url) return;
+      const route = resolveIncomingLink(url);
+      if (!route) return;
+      const state = useAuthStore.getState();
+      const needsAuth = PROTECTED.some((p) => route.startsWith(p));
+      if (needsAuth && !state.accessToken) {
+        router.replace(`/auth/login?redirect=${encodeURIComponent(route)}` as any);
+        return;
+      }
+      router.replace(route as any);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, router]);
+
+  // Foreground: the OS banner plus an in-app toast (F6.2).
+  useEffect(() => {
+    return onNotificationReceived(({ data, title }) => {
+      if (data?.kind === "alert") {
+        toast.show(title ?? "New hazard alert received", "error");
+      } else if (title) {
+        toast.show(title, "info");
+      }
+    });
+  }, [toast]);
+
+  // Tap → deep link; "I'm Safe" action → acknowledge without opening the
+  // screen, then refresh the inbox so the badge drops (F6.4).
+  useEffect(() => {
+    return onNotificationOpened(async ({ data, actionIdentifier }) => {
+      if (actionIdentifier === IM_SAFE_ACTION && data?.deep_link) {
+        try {
+          const acked = await warningService.acknowledgeFromPush(data.deep_link);
+          if (acked) {
+            await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+            toast.success("You're marked safe — thank you.");
+          }
+        } catch {
+          toast.error("We could not record your check-in. Open the alert to try again.");
+        }
+        return;
+      }
+      if (data?.deep_link) {
+        const route = resolveIncomingLink(data.deep_link);
+        if (route) router.push(route as any);
+      }
+    });
+  }, [router, toast]);
+
+  // Keep the app-icon badge in step with the server's unread count.
+  useEffect(() => {
+    void setBadgeCount(unread.data ?? 0);
+  }, [unread.data]);
+
+  return null;
 }
