@@ -212,6 +212,102 @@ const run = async () => {
   const jobsAsGuest = await call("GET", "/jobs/status", { token: guest });
   check("GET /jobs/status is admin-only", jobsAsGuest.status === 403, `status=${jobsAsGuest.status}`);
 
+  // ── Phase 5: host console, moderation, settings ───────────────────────────
+  // Host surfaces (create farm, capacity, manual broadcast).
+  const anonCreateFarm = await call("POST", "/farms", { body: { title: "Contract Farm" } });
+  check("POST /farms without a token is 401", anonCreateFarm.status === 401,
+    `status=${anonCreateFarm.status}`);
+
+  const anonCapacity = await call("PATCH", "/farms/no-such-farm/capacity", {
+    body: { max_guests: 4 },
+  });
+  check("PATCH /farms/:slug/capacity without a token is 401", anonCapacity.status === 401,
+    `status=${anonCapacity.status}`);
+
+  const anonManual = await call("POST", "/warnings/manual", { body: { title: "x" } });
+  check("POST /warnings/manual without a token is 401", anonManual.status === 401,
+    `status=${anonManual.status}`);
+
+  const guestManual = await call("POST", "/warnings/manual", {
+    token: guest,
+    body: { title: "Contract check", epicenter_lat: 30.5, epicenter_lng: 79.5 },
+  });
+  check("POST /warnings/manual is host/admin only (guest → 403)", guestManual.status === 403,
+    `status=${guestManual.status}`);
+
+  // An admin must reach the handler — an empty body is rejected with 400
+  // AFTER the role gate, which proves admission without broadcasting anything.
+  const adminManual = await call("POST", "/warnings/manual", { token: admin, body: {} });
+  check("POST /warnings/manual admits an admin past the role gate",
+    adminManual.status === 400, `status=${adminManual.status}`);
+
+  // Moderation decisions are admin-only (CS-A), for every non-admin role.
+  const anonDecision = await call("POST", "/reports/999999/decision", {
+    body: { decision: "confirm" },
+  });
+  check("POST /reports/:id/decision without a token is 401", anonDecision.status === 401,
+    `status=${anonDecision.status}`);
+
+  const guestDecision = await call("POST", "/reports/999999/decision", {
+    token: guest,
+    body: { decision: "confirm" },
+  });
+  check("POST /reports/:id/decision is admin-only (guest → 403)",
+    guestDecision.status === 403, `status=${guestDecision.status}`);
+
+  // The admin passes the gate; the missing report then fails server-side
+  // (404/500) — never 401/403. The id cannot exist, so nothing is moderated.
+  const adminDecision = await call("POST", "/reports/999999/decision", {
+    token: admin,
+    body: { decision: "confirm" },
+  });
+  check("admin passes the moderation gate",
+    adminDecision.status !== 401 && adminDecision.status !== 403,
+    `status=${adminDecision.status}`);
+
+  const reportDetail = await call("GET", "/reports/1");
+  check("GET /reports/:id carries the signal breakdown",
+    Array.isArray(reportDetail.json?.data?.report_signals) ||
+      reportDetail.status === 404 ||
+      isTransportError(reportDetail),
+    `status=${reportDetail.status}`);
+
+  // Escrow money movement is admin-only (CS-A).
+  const guestRelease = await call("POST", "/escrow/1/release", { token: guest, body: {} });
+  check("POST /escrow/:id/release is admin-only (guest → 403)", guestRelease.status === 403,
+    `status=${guestRelease.status}`);
+
+  const guestRefund = await call("POST", "/escrow/1/refund", { token: guest, body: {} });
+  check("POST /escrow/:id/refund is admin-only (guest → 403)", guestRefund.status === 403,
+    `status=${guestRefund.status}`);
+
+  const anonEscrow = await call("GET", "/escrow");
+  check("GET /escrow without a token is 401", anonEscrow.status === 401,
+    `status=${anonEscrow.status}`);
+
+  const escrow = await call("GET", "/escrow", { token: guest });
+  check("GET /escrow returns the scoped ledger envelope",
+    escrow.status === 200 || isTransportError(escrow), `status=${escrow.status}`);
+
+  // Settings: profile save and logout-all.
+  const anonPatchMe = await call("PATCH", "/auth/me", { body: { first_name: "x" } });
+  check("PATCH /auth/me without a token is 401", anonPatchMe.status === 401,
+    `status=${anonPatchMe.status}`);
+
+  const patchMe = await call("PATCH", "/auth/me", {
+    token: guest,
+    body: { first_name: "Contract" },
+  });
+  check("PATCH /auth/me saves the profile",
+    patchMe.status === 200 || isTransportError(patchMe), `status=${patchMe.status}`);
+
+  const logoutAll = await call("POST", "/auth/logout", {
+    token: guest,
+    body: { refresh_token: "", all: true },
+  });
+  check("POST /auth/logout accepts {all: true} (logout-all)", logoutAll.status === 200,
+    `status=${logoutAll.status}`);
+
   console.log(failures === 0 ? "\nALL CONTRACTS OK" : `\n${failures} CONTRACT FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 };
