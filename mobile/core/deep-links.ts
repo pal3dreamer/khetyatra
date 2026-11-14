@@ -105,10 +105,41 @@ export function resolveDeepLink(url: string): string | null {
   return routeForTarget(parseDeepLink(url));
 }
 
+/** True when a URL belongs to this app (our scheme or our universal host). */
+export function isAppLink(url: string): boolean {
+  if (!url) return false;
+  if (url.startsWith(SCHEME)) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.host === WEB_HOST || parsed.host === `www.${WEB_HOST}`;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve an incoming URL for navigation.
+ *
+ * Our own links that parse to nothing land on the Alerts tab (F6.3) rather
+ * than being silently dropped; foreign URLs are ignored entirely.
+ */
+export function resolveIncomingLink(url: string): string | null {
+  return resolveDeepLink(url) ?? (isAppLink(url) ? "/alerts" : null);
+}
+
+/** The URL that launched the app on a cold start, or null. */
+export async function getInitialLink(): Promise<string | null> {
+  try {
+    return await Linking.getInitialURL();
+  } catch {
+    return null;
+  }
+}
+
 /** Subscribe to incoming links. Returns an unsubscribe function. */
 export function listenToDeepLinks(handler: (route: string) => void): () => void {
   const subscription = Linking.addEventListener("url", ({ url }) => {
-    const route = resolveDeepLink(url);
+    const route = resolveIncomingLink(url);
     if (route) handler(route);
   });
   return () => subscription.remove();
