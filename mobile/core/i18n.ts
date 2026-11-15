@@ -92,6 +92,22 @@ const en = {
   gallery: {
     title: "Component gallery",
   },
+  offline: {
+    title: "Offline",
+    subtitle: "Showing your last saved alerts",
+    emergency: "Emergency numbers",
+    allEmergencies: "112 — police, fire, ambulance",
+    stateControlRoom: "136069 / 1800-120-136 — Uttarakhand State Control Room (mountain rescue)",
+    womenHelpline: "1073 — women and child helpline",
+    farmHost: "Farm host ({{title}})",
+    savedAlerts: "Saved alerts",
+    areaWide: "Area-wide",
+    empty: "No alerts were saved on this device. Reconnect to load the current warnings.",
+    lastUpdated: "Last updated {{when}}",
+    disclaimer: "Saved alerts may be out of date. Always follow the official IMD advisory.",
+    appVersion: "Version {{version}}",
+    banner: "You are offline — showing saved data.",
+  },
 };
 
 const hi = {
@@ -175,6 +191,22 @@ const hi = {
   },
   gallery: {
     title: "कॉम्पोनेंट गैलरी",
+  },
+  offline: {
+    title: "ऑफ़लाइन",
+    subtitle: "आपकी सहेजी गई चेतावनियाँ दिखाई जा रही हैं",
+    emergency: "आपातकालीन नंबर",
+    allEmergencies: "112 — पुलिस, अग्निशमन, एम्बुलेंस",
+    stateControlRoom: "136069 / 1800-120-136 — उत्तराखंड स्टेट कंट्रोल रूम (पर्वतीय राहत)",
+    womenHelpline: "1073 — महिला एवं बाल हेल्पलाइन",
+    farmHost: "खेत मालिक ({{title}})",
+    savedAlerts: "सहेजी गई चेतावनियाँ",
+    areaWide: "पूरा इलाका",
+    empty: "इस डिवाइस पर कोई चेतावनी सहेजी नहीं गई। मौजूदा चेतावनियाँ लोड करने के लिए कनेक्शन बहाल करें।",
+    lastUpdated: "अंतिम अपडेट {{when}}",
+    disclaimer: "सहेजी गई चेतावनियाँ पुरानी हो सकती हैं। हमेशा आधिकारिक IMD सलाह का पालन करें।",
+    appVersion: "संस्करण {{version}}",
+    banner: "आप ऑफ़लाइन हैं — सहेजा हुआ डेटा दिखाया जा रहा है।",
   },
 };
 

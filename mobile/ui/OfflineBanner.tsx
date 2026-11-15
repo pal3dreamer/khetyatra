@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
+import { useTranslation } from "react-i18next";
 import { colors, spacing, typography } from "../core/theme";
 
 /**
@@ -11,6 +12,7 @@ import { colors, spacing, typography } from "../core/theme";
  * better than an empty screen, but the user must know it may be out of date.
  */
 export function OfflineBanner() {
+  const { t } = useTranslation();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function OfflineBanner() {
   return (
     <View style={styles.banner} accessibilityLiveRegion="polite">
       <Text style={[styles.text, typography.captionStrong]}>
-        You are offline — showing saved data.
+        {t("offline.banner")}
       </Text>
     </View>
   );
