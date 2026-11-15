@@ -22,10 +22,14 @@ env:
 - assertVisible: "Sign in"
 
 # Log back in — the session must rehydrate from SecureStore on success.
+- tapOn:
+    id: "login-email"
 - inputText: "${TEST_EMAIL}"
-- tapOn: "Password"
+- tapOn:
+    id: "login-password"
 - inputText: "${TEST_PASSWORD}"
-- tapOn: "Sign in"
+- tapOn:
+    id: "login-submit"
 - extendedWaitUntil:
     visible: "Explore"
     timeout: 10000

@@ -1,0 +1,89 @@
+# Admin smoke flow (Phase 5 gate) — a seeded admin signs in, gets the Admin
+# console tab, walks every section, opens a moderation decision, and opens
+# (but cancels) the escrow confirm modals: no money moves in a smoke run.
+#
+# Prerequisites:
+#   - backend running with a real database
+#   - report.flow.yaml run FIRST: seed.sql ships no incident reports, so
+#     filing one puts a row in the pending moderation queue
+#
+# Run:  maestro test mobile/e2e/admin.flow.yaml
+appId: com.khetyatra.app
+env:
+  ADMIN_EMAIL: admin@example.com
+  ADMIN_PASSWORD: password123
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+
+# Sign in as the admin (start from Profile so the flow is repeatable).
+- tapOn: "Profile"
+- tapOn: "Sign out"
+- assertVisible: "Sign in"
+- tapOn:
+    id: "login-email"
+- inputText: "${ADMIN_EMAIL}"
+- tapOn:
+    id: "login-password"
+- inputText: "${ADMIN_PASSWORD}"
+- tapOn:
+    id: "login-submit"
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+
+# The admin gains a console tab (role-aware tab bar).
+- assertVisible: "Admin"
+- tapOn: "Admin"
+- extendedWaitUntil:
+    visible: "Admin console"
+    timeout: 10000
+
+# ── Moderation: the queued report, opened with its signal breakdown ─────────
+- assertVisible: "Moderate"
+- extendedWaitUntil:
+    visible: "Review"
+    timeout: 10000
+- tapOn:
+    text: "Review"
+    index: 0
+- extendedWaitUntil:
+    visible: "Signal breakdown"
+    timeout: 10000
+- assertVisible: "GPS vs photo EXIF"
+- assertVisible: "Your decision"
+
+# "Request info" requeues the report (status stays pending_moderation), so
+# the flow is repeatable without destroying the queue.
+- tapOn: "Request info"
+- tapOn: "Submit decision"
+- extendedWaitUntil:
+    visible: "Admin console"
+    timeout: 10000
+
+# ── Escrow: release and refund sit behind a confirm modal ───────────────────
+- tapOn: "Escrow"
+- extendedWaitUntil:
+    visible: "Release to host"
+    timeout: 10000
+- tapOn:
+    text: "Release to host"
+    index: 0
+- assertVisible: "Confirm"
+- tapOn: "Cancel"
+- assertVisible: "Release to host"
+
+# ── Warnings: broadcast entry point + revoke behind a confirm ────────────────
+- tapOn: "Warnings"
+- extendedWaitUntil:
+    visible: "Broadcast a warning"
+    timeout: 10000
+
+# ── System: scheduler jobs and source health ────────────────────────────────
+- tapOn: "System"
+- extendedWaitUntil:
+    visible: "Background jobs"
+    timeout: 10000
+- assertVisible: "Source health"

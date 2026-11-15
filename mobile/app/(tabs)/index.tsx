@@ -124,8 +124,9 @@ export default function ExploreScreen() {
           returnKeyType="search"
           autoCorrect={false}
           containerStyle={styles.field}
+          testID="explore-search"
         />
-        <Button label="Search" onPress={onSearch} style={styles.searchButton} />
+        <Button label="Search" onPress={onSearch} style={styles.searchButton} testID="explore-search-button" />
       </View>
 
       <View style={styles.chips}>

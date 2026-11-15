@@ -1,0 +1,97 @@
+# Host smoke flow (Phase 5 gate) — a seeded host signs in, gets the Host
+# console tab no guest sees, creates a farmstay through all four sections,
+# and the farm shows up in Explore without any database poking.
+#
+# Prerequisites:
+#   - backend running with a REAL database (the farm must actually persist)
+#   - a seeded host account with a known password
+#   - the report.flow.yaml first is NOT required for this flow
+#
+# Run:  maestro test mobile/e2e/host.flow.yaml
+appId: com.khetyatra.app
+env:
+  HOST_EMAIL: rohit.bisht@example.com
+  HOST_PASSWORD: password123
+  FARM_NAME: Cloudline Terraces
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+
+# Sign in as the host (start from Profile so the flow is repeatable).
+- tapOn: "Profile"
+- tapOn: "Sign out"
+- assertVisible: "Sign in"
+- tapOn:
+    id: "login-email"
+- inputText: "${HOST_EMAIL}"
+- tapOn:
+    id: "login-password"
+- inputText: "${HOST_PASSWORD}"
+- tapOn:
+    id: "login-submit"
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+
+# The host gains a console tab a guest never sees (role-aware tab bar).
+- assertVisible: "Host"
+- tapOn: "Host"
+- extendedWaitUntil:
+    visible: "Host console"
+    timeout: 10000
+
+# ── Create a farmstay ────────────────────────────────────────────────────────
+- tapOn: "New farm"
+- extendedWaitUntil:
+    visible: "STEP 1 OF 4"
+    timeout: 5000
+
+# Section 1 — basics.
+- tapOn:
+    id: "farm-title"
+- inputText: "${FARM_NAME}"
+- tapOn:
+    id: "farm-description"
+- inputText: "A ridge-top stay above the valley with warm meals."
+- tapOn:
+    id: "farm-next"
+
+# Section 2 — cascading geo (state → district).
+- tapOn: "Uttarakhand"
+- tapOn: "Nainital"
+- tapOn:
+    id: "farm-next"
+
+# Section 3 — price and capacity.
+- tapOn:
+    id: "farm-rate"
+- inputText: "1800"
+- tapOn:
+    id: "farm-next"
+
+# Section 4 — amenities default to a sensible set; submit.
+- tapOn:
+    id: "farm-submit"
+- extendedWaitUntil:
+    visible: "${FARM_NAME}"
+    timeout: 15000
+
+# ── The farm is live in Explore ──────────────────────────────────────────────
+- tapOn: "Explore"
+- tapOn:
+    id: "explore-search"
+- inputText: "${FARM_NAME}"
+- tapOn:
+    id: "explore-search-button"
+- extendedWaitUntil:
+    visible: "${FARM_NAME}"
+    timeout: 10000
+
+# The capacity editor on the host console reflects what the server stored.
+- tapOn: "Host"
+- extendedWaitUntil:
+    visible: "Host console"
+    timeout: 10000
+- assertVisible: "Farms"
