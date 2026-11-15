@@ -561,7 +561,7 @@ a physical device needs your LAN address.
 | 2 | Scaffold, design system, auth | ✅ |
 | 3 | Guest journey — search → dates → hold → Razorpay checkout | ✅ |
 | 4 | Alerts, hazard reporting, push *(device gates pending)* | ✅ |
-| 5 | Host + admin consoles | ⬜ |
+| 5 | Host + admin consoles *(device gates pending)* | ✅ |
 
 ### Checks
 

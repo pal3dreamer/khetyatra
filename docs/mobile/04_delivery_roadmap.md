@@ -162,12 +162,12 @@ The backend charges `stay + 5% platform fee`. The web app displayed `stay + ₹1
 ## Phase 5 — Host & admin, settings (6–8 d)
 
 **Tasks**
-- [ ] Role-aware tab bar (guest/host/admin) + route guards; host dashboard (KPIs, farms/bookings/escrow tabs)
-- [ ] Host: create farm (F7: cascading geo, GPS pin, amenities, preview), capacity edit, manual warning broadcast (radius slider)
-- [ ] Admin: console sections (F8): moderation queue + detail with signal breakdown, all bookings, refunds/release (confirm-modals), warning revoke, source health + `/jobs/status`
-- [ ] Settings: profile edit (`PATCH /auth/me` — real save, unlike web stub), security (logout, logout-all), language switch
-- [ ] Escrow views scoped per CS-A (host sees own, guest sees own) — verify with three seeded roles
-- [ ] RTL tests: create-farm form validation, moderation decision flow; Maestro host smoke flow
+- [x] Role-aware tab bar (guest/host/admin) + route guards; host dashboard (KPIs, farms/bookings/escrow tabs)
+- [x] Host: create farm (F7: 4-step validated form, optional GPS pin with server fallback, amenities, preview), capacity edit, manual warning broadcast (radius slider)
+- [x] Admin: console sections (F8): moderation queue + detail with signal breakdown, all bookings, refunds/release (confirm-modals), warning revoke, source health + `/jobs/status`
+- [x] Settings: profile edit (`PATCH /auth/me` — real save, unlike web stub), security (logout, logout-all), language switch (en/hi persisted)
+- [x] Escrow views scoped per CS-A (host sees own, guest sees own) — enforced by `authz.test.ts` + asserted live by the contract check
+- [x] RTL tests: create-farm form validation, moderation decision flow; Maestro `host.flow` + `admin.flow` written (running pending a device)
 
 **Gate:**
 - [ ] Seeded host: creates a farm on-device; it appears in Explore without DB poking

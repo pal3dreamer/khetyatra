@@ -18,6 +18,9 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://agro-full-dlas.vercel.app/api"
+      },
       "android": {
         "buildType": "apk"
       }
