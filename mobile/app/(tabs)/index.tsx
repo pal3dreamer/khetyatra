@@ -11,7 +11,7 @@ import { Button, Chip, EmptyState, Field, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
 import { colors, spacing, typography } from "@/core/theme";
 import { STATES, todayISO } from "@khetyatra/shared";
-import { ApiError } from "@/core/api";
+import { humanError } from "@/core/errors";
 
 /**
  * Explore — the farmstay catalogue.
@@ -84,7 +84,7 @@ export default function ExploreScreen() {
     try {
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("home.refreshFailed"));
+      toast.error(humanError(err, t, "home.refreshFailed"));
     }
   }, [refetch, toast, t]);
 
@@ -103,7 +103,7 @@ export default function ExploreScreen() {
       setNear({ lat: latitude, lng: longitude });
       toast.success(t("home.locationFound"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("home.locationFailed"));
+      toast.error(humanError(err, t, "home.locationFailed"));
     } finally {
       setLocating(false);
     }
@@ -188,7 +188,7 @@ export default function ExploreScreen() {
           ) : error ? (
             <EmptyState
               title={t("home.loadError")}
-              message={error instanceof ApiError ? error.message : t("common.pleaseTryAgain")}
+              message={humanError(error, t, "common.pleaseTryAgain")}
               actionLabel={t("common.retry")}
               onAction={() => void refetch()}
             />

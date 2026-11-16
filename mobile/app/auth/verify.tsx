@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import { authService } from "@/core/auth-service";
 import { Button, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 type Status = "idle" | "working" | "done" | "failed";
 
@@ -40,7 +40,7 @@ export default function VerifyEmailScreen() {
       } catch (err) {
         if (cancelled) return;
         setStatus("failed");
-        toast.error(err instanceof ApiError ? err.message : t("auth.verifyFailed"));
+        toast.error(humanError(err, t, "auth.verifyFailed"));
       }
     };
 

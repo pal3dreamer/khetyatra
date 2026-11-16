@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { authService } from "@/core/auth-service";
 import { Button, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
+import { humanError } from "@/core/errors";
 
 export default function ForgotPasswordScreen() {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export default function ForgotPasswordScreen() {
       // exists — do not leak which emails are registered.
       toast.success(t("auth.resetSent"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("errors.unknown"));
+      toast.error(humanError(err, t, "errors.unknown"));
     } finally {
       setLoading(false);
     }

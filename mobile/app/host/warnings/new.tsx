@@ -9,9 +9,9 @@ import { useTranslation } from "react-i18next";
 import { hostService } from "@/features/host/service";
 import { Button, Card, Chip, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { useAuthStore } from "@/core/auth-store";
 import { colors, radius, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 /**
  * Manual warning broadcast (F7).
@@ -100,7 +100,7 @@ export default function NewWarningScreen() {
       router.replace(code ? `/alerts/warning/${code}` : "/host");
     } catch (err) {
       setConfirming(false);
-      toast.error(err instanceof ApiError ? err.message : t("host.broadcastFailed"));
+      toast.error(humanError(err, t, "host.broadcastFailed"));
     } finally {
       setDispatching(false);
     }

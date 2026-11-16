@@ -13,6 +13,7 @@ import { useToast } from "@/ui/Toast";
 import { ApiError } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { bookingNights, formatINR, quote as predictQuote, todayISO } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * Dates → hold.
@@ -110,7 +111,7 @@ export default function DatesScreen() {
         void calendarQuery.refetch();
         setCheckOut(null);
       } else {
-        toast.error(err instanceof ApiError ? err.message : t("dates.holdFailed"));
+        toast.error(humanError(err, t, "dates.holdFailed"));
       }
     } finally {
       setHolding(false);
@@ -130,7 +131,7 @@ export default function DatesScreen() {
       <Screen title={t("dates.title")}>
         <EmptyState
           title={t("farm.loadErrorTitle")}
-          message={farmQuery.error instanceof ApiError ? farmQuery.error.message : t("farm.loadErrorMessage")}
+          message={humanError(farmQuery.error, t, "farm.loadErrorMessage")}
           actionLabel={t("common.retry")}
           onAction={() => void farmQuery.refetch()}
         />
@@ -150,7 +151,7 @@ export default function DatesScreen() {
           <Text style={[styles.body, typography.body]}>
             {t("dates.calendarError")}{" "}
             {calendarQuery.error instanceof ApiError
-              ? calendarQuery.error.message
+              ? humanError(calendarQuery.error, t)
               : t("farm.loadErrorMessage")}
           </Text>
           <Button

@@ -10,6 +10,7 @@ import { Button, Card, Chip, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
 import { ApiError, apiUpload, apiPost } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 /**
  * The capture-only report camera (Path B).
@@ -108,7 +109,7 @@ export default function ReportCameraScreen() {
         exifLng: exif.longitude,
       });
     } catch (err: any) {
-      toast.error(err?.message ?? t("report.captureFailed"));
+      toast.error(humanError(err, t, "report.captureFailed"));
     }
   }, [toast, t]);
 
@@ -160,7 +161,7 @@ export default function ReportCameraScreen() {
         toast.error(t("report.onlyVerified"));
       } else {
         // The capture is kept — the user can press submit again.
-        toast.error(err instanceof ApiError ? err.message : t("report.submitFailed"));
+        toast.error(humanError(err, t, "report.submitFailed"));
       }
     } finally {
       setBusy(false);

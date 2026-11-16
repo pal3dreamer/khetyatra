@@ -7,9 +7,9 @@ import { useTranslation } from "react-i18next";
 import { bookingService } from "@/features/booking/service";
 import { Card, EmptyState, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
 import { formatDate, normalizeBooking } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 export default function TripsScreen() {
   const { t } = useTranslation();
@@ -25,7 +25,7 @@ export default function TripsScreen() {
     try {
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("trips.refreshFailed"));
+      toast.error(humanError(err, t, "trips.refreshFailed"));
     }
   }, [refetch, toast, t]);
 
@@ -50,7 +50,7 @@ export default function TripsScreen() {
           ) : error ? (
             <EmptyState
               title={t("trips.loadError")}
-              message={error instanceof ApiError ? error.message : t("trips.tryAgainMoment")}
+              message={humanError(error, t, "trips.tryAgainMoment")}
               actionLabel={t("common.retry")}
               onAction={() => void refetch()}
             />

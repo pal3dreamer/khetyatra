@@ -8,9 +8,10 @@ import "@/core/i18n";
 import { adminService, type ReportSignal } from "@/features/admin/service";
 import { Button, Card, Chip, EmptyState, Field, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { formatDate } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
+import { ApiError } from "@/core/api";
 
 /**
  * Moderation detail (docs/mobile/03 F8).
@@ -74,7 +75,7 @@ export default function ReportDetailScreen() {
       );
       router.back();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("admin.decisionFailedToast"));
+      toast.error(humanError(err, t, "admin.decisionFailedToast"));
     } finally {
       setSubmitting(false);
     }
@@ -93,7 +94,7 @@ export default function ReportDetailScreen() {
       <Screen title={t("admin.reportTitle")} scroll={false}>
         <EmptyState
           title={t("admin.loadReportFailed")}
-          message={detailQuery.error instanceof ApiError ? detailQuery.error.message : undefined}
+          message={detailQuery.error instanceof ApiError ? humanError(detailQuery.error, t) : undefined}
           actionLabel={t("admin.goBack")}
           onAction={() => router.back()}
         />

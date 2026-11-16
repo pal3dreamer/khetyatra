@@ -7,8 +7,8 @@ import { useTranslation } from "react-i18next";
 import { warningService } from "@/features/alerts/service";
 import { Button, Card, Chip, EmptyState, Screen, Skeleton } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 /** Severity/status words come back from the server — map them at the display site only. */
 const levelKey = (level: string) => `alerts.level.${level.toLowerCase()}`;
@@ -60,7 +60,7 @@ export default function WarningDetailScreen() {
       await warningService.acknowledge(warning.id);
       toast.success(t("alerts.ackSuccess"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("alerts.ackFailed"));
+      toast.error(humanError(err, t, "alerts.ackFailed"));
     } finally {
       setAcking(false);
     }

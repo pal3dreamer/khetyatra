@@ -180,9 +180,9 @@ The backend charges `stay + 5% platform fee`. The web app displayed `stay + ₹1
 ## Phase 6 — Offline, Hindi, polish, launch (6–8 d)
 
 **Tasks**
-- [ ] Offline screen finalized (F9): cached alerts, emergency numbers, last-updated timestamps
-- [ ] Hindi translation pass: all `en` keys → `hi`; language switch persists; risk vocabulary reviewed for accuracy (landslide=भूस्खलन, flash flood=अचानक बाढ़, etc.)
-- [ ] Performance: bundle ≤ 6 MB gz, cold start ≤ 2.5 s, list image budgets (doc 02 §11) — measure & fix
+- [x] Offline screen finalized (F9): cached alerts, emergency numbers (incl. a cached farm host's number), last-updated timestamps, app version, offline banner translated · *RTL suite `OfflineScreen.test.tsx` (5 tests, zero network); on-device restart/airplane check still pending below*
+- [x] Hindi translation pass: all `en` keys → `hi` (bundle parity guarded by `i18n.test.ts` — en/hi identical key sets, every static `t()` resolves in both, runtime switch asserted); language switch persists; risk vocabulary reviewed (लandslide=भूस्खलन, flash flood=अचानक बाढ़, cyclone=चक्रवात, extreme heat=अत्यधिक ताप, thunderstorm=गरज और आकाशीय बिजली, level words हरा/पीला/नारंगी/लाल) — every screen's strings extracted to `t()`, consoles included
+- [ ] Performance: bundle ≤ 6 MB gz, cold start ≤ 2.5 s, list image budgets (doc 02 §11) — measure & fix · *bundle measured ≈2.1 MB gz (budget met); cold start 984 ms on a Pixel 8 via `am start -W`; low-end device measurement pending*
 - [ ] Sentry RN (source maps uploaded), crash-free session baseline
 - [ ] Polish: dynamic type, screen-reader pass on risk chips, haptics, empty/error audit across all screens
 - [ ] Store assets: icons, screenshots (per device class), description (EN+HI), **privacy labels** (camera, location, notifications — with rationales), DPDP consent + privacy policy page (hosted on web)

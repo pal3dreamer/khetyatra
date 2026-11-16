@@ -7,9 +7,9 @@ import { useTranslation } from "react-i18next";
 import { notificationService } from "@/features/alerts/service";
 import { Button, Card, Chip, EmptyState, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
 import type { AppNotification } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * The notification centre.
@@ -36,7 +36,7 @@ export default function NotificationsScreen() {
       await query.refetch();
       await queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("notifications.refreshFailed"));
+      toast.error(humanError(err, t, "notifications.refreshFailed"));
     }
   }, [query, queryClient, toast, t]);
 
@@ -59,7 +59,7 @@ export default function NotificationsScreen() {
       await queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
       toast.success(t("notifications.allRead"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("notifications.markReadFailed"));
+      toast.error(humanError(err, t, "notifications.markReadFailed"));
     }
   };
 
@@ -110,7 +110,7 @@ export default function NotificationsScreen() {
           ) : query.error ? (
             <EmptyState
               title={t("notifications.loadError")}
-              message={query.error instanceof ApiError ? query.error.message : t("common.pleaseTryAgain")}
+              message={humanError(query.error, t, "common.pleaseTryAgain")}
               actionLabel={t("common.retry")}
               onAction={() => void query.refetch()}
             />

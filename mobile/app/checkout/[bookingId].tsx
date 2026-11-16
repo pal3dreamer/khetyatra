@@ -14,6 +14,7 @@ import { useToast } from "@/ui/Toast";
 import { ApiError } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { fromServerQuote, pricingDiscrepancy, quote as predictQuote } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * Checkout.
@@ -160,7 +161,7 @@ export default function CheckoutScreen() {
         <Card>
           <Text style={[styles.body, typography.body]}>
             {orderQuery.error instanceof ApiError
-              ? orderQuery.error.message
+              ? humanError(orderQuery.error, t)
               : t("checkout.preparing")}
           </Text>
         </Card>

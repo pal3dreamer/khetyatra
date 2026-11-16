@@ -9,9 +9,9 @@ import { warningService } from "@/features/alerts/service";
 import { PushPriming } from "@/features/push/PushPriming";
 import { Button, Card, Chip, EmptyState, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
 import { todayISO } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 const SEVERITIES = ["Low", "Medium", "High", "Critical"] as const;
 const PAGE_SIZE = 20;
@@ -51,7 +51,7 @@ export default function AlertsScreen() {
     try {
       await warningsQuery.refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("alerts.refreshFailed"));
+      toast.error(humanError(err, t, "alerts.refreshFailed"));
     }
   }, [warningsQuery, toast, t]);
 
@@ -80,7 +80,7 @@ export default function AlertsScreen() {
       });
       setSafety(result);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("alerts.checkAreaFailed"));
+      toast.error(humanError(err, t, "alerts.checkAreaFailed"));
     }
   }, [toast, t]);
 
@@ -168,7 +168,7 @@ export default function AlertsScreen() {
           ) : warningsQuery.error ? (
             <EmptyState
               title={t("alerts.loadError")}
-              message={warningsQuery.error instanceof ApiError ? warningsQuery.error.message : t("common.pleaseTryAgain")}
+              message={humanError(warningsQuery.error, t, "common.pleaseTryAgain")}
               actionLabel={t("common.retry")}
               onAction={() => void warningsQuery.refetch()}
             />

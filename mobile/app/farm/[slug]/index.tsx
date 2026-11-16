@@ -8,9 +8,9 @@ import { farmService } from "@/features/farms/service";
 import { RiskCard } from "@/features/farms/components/RiskCard";
 import { Button, Card, Chip, EmptyState, Screen, Skeleton } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { formatINR, todayISO } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * Farm detail — gallery, safety bar, the multi-hazard risk card, amenities and
@@ -69,7 +69,7 @@ export default function FarmDetailScreen() {
       <Screen>
         <EmptyState
           title={t("farm.loadErrorTitle")}
-          message={farmQuery.error instanceof ApiError ? farmQuery.error.message : t("farm.loadErrorMessage")}
+          message={humanError(farmQuery.error, t, "farm.loadErrorMessage")}
           actionLabel={t("common.retry")}
           onAction={() => void farmQuery.refetch()}
         />

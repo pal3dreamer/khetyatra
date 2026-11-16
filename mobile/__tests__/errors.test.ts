@@ -31,8 +31,11 @@ describe("humanError", () => {
     );
   });
 
-  it("falls back to the generic message for anything unrecognized", () => {
+  it("falls back to the caller's key for anything unrecognized", () => {
     expect(humanError(new Error("boom"), t)).toBe("<errors.unknown>");
     expect(humanError(undefined, t)).toBe("<errors.unknown>");
+    expect(humanError(new Error("boom"), t, "host.capacitySaveFailed")).toBe(
+      "<host.capacitySaveFailed>"
+    );
   });
 });

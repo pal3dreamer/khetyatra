@@ -9,6 +9,7 @@ import { Button, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
 import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 export default function LoginScreen() {
   const { t } = useTranslation();
@@ -47,9 +48,7 @@ export default function LoginScreen() {
       const message =
         err instanceof ApiError && err.status === 401
           ? t("auth.invalidCredentials")
-          : err instanceof ApiError
-            ? err.message
-            : t("errors.unknown");
+          : humanError(err, t);
       toast.error(message);
     } finally {
       setLoading(false);

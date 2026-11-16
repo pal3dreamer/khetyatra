@@ -10,9 +10,9 @@ import { warningService } from "@/features/alerts/service";
 import { MonthCalendar } from "@/features/booking/components/MonthCalendar";
 import { Button, Card, Chip, EmptyState, Screen, Skeleton } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { formatDate, formatINR, normalizeBooking, todayISO } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * Booking detail — status, escrow badge and the weather-aware reschedule.
@@ -94,7 +94,7 @@ export default function TripDetailScreen() {
       setAcked(true);
       toast.success(t("tripsDetail.safeToast"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("tripsDetail.checkInFailed"));
+      toast.error(humanError(err, t, "tripsDetail.checkInFailed"));
     } finally {
       setAcking(false);
     }
@@ -253,7 +253,7 @@ function RescheduleModal({
       onDone();
     } catch (err) {
       toast.error(
-        err instanceof ApiError ? err.message : t("tripsDetail.rescheduleFailed")
+        humanError(err, t, "tripsDetail.rescheduleFailed")
       );
     } finally {
       setSaving(false);

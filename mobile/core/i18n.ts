@@ -81,6 +81,7 @@ const en = {
     updatePassword: "Update password",
     emailPlaceholder: "you@example.com",
     phonePlaceholder: "+91…",
+    saveProfileFailed: "Could not save the profile.",
   },
   errors: {
     network: "Could not reach the server. Check your connection and try again.",
@@ -823,6 +824,7 @@ const hi = {
     updatePassword: "पासवर्ड अपडेट करें",
     emailPlaceholder: "you@example.com",
     phonePlaceholder: "+91…",
+    saveProfileFailed: "प्रोफ़ाइल सहेजी नहीं जा सकी।",
   },
   errors: {
     network: "सर्वर तक नहीं पहुँच सके। अपना कनेक्शन जाँचकर फिर कोशिश करें।",

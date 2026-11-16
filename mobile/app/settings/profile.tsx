@@ -7,8 +7,8 @@ import { authService } from "@/core/auth-service";
 import { useAuthStore } from "@/core/auth-store";
 import { Button, Card, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 /**
  * Profile settings — a *real* save, unlike the web stub (docs/mobile/03 §2.8).
@@ -48,7 +48,7 @@ export default function ProfileSettingsScreen() {
       toast.success(t("settings.saved"));
       router.back();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save the profile.");
+      setError(humanError(err, t, "settings.saveProfileFailed"));
     } finally {
       setSaving(false);
     }

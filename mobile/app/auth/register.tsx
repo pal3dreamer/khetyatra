@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import { authService } from "@/core/auth-service";
 import { Button, Chip, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, spacing, typography } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
@@ -52,7 +52,7 @@ export default function RegisterScreen() {
       toast.success(t("auth.accountCreated"));
       router.replace("/auth/verify");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("errors.unknown"));
+      toast.error(humanError(err, t, "errors.unknown"));
     } finally {
       setLoading(false);
     }

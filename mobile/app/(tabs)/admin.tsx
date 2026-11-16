@@ -10,9 +10,9 @@ import { warningService } from "@/features/alerts/service";
 import { EscrowChip } from "./host";
 import { Button, Card, Chip, EmptyState, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { formatINR, formatDate } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * The admin console (docs/mobile/03 §2.7, F8).
@@ -105,7 +105,7 @@ export default function AdminConsoleScreen() {
       await queryClient.invalidateQueries({ queryKey: ["escrow"] });
       await queryClient.invalidateQueries({ queryKey: ["warnings"] });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("admin.actionFailed"));
+      toast.error(humanError(err, t, "admin.actionFailed"));
     } finally {
       setActing(false);
     }

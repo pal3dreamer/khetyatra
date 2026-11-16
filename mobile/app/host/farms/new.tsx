@@ -16,8 +16,8 @@ import {
 import { hostService } from "@/features/host/service";
 import { Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { colors } from "@/core/theme";
+import { humanError } from "@/core/errors";
 
 /**
  * Create a farmstay (F7).
@@ -102,7 +102,7 @@ export default function NewFarmScreen() {
       toast.success(t("host.createdToast"));
       router.replace(slug ? `/farm/${slug}` : "/");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("host.createFailed"));
+      toast.error(humanError(err, t, "host.createFailed"));
     } finally {
       setSubmitting(false);
     }

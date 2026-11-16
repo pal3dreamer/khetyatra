@@ -7,10 +7,10 @@ import { useTranslation } from "react-i18next";
 import { hostService, type EscrowRow } from "@/features/host/service";
 import { Button, Card, Chip, EmptyState, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { ApiError } from "@/core/api";
 import { useAuthStore } from "@/core/auth-store";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { formatDate, formatINR } from "@khetyatra/shared";
+import { humanError } from "@/core/errors";
 
 /**
  * The host console (docs/mobile/03 §2.6).
@@ -224,7 +224,7 @@ function FarmRow({ farm }: { farm: { slug: string; name: string; location?: stri
       await queryClient.invalidateQueries({ queryKey: ["farms"] });
       toast.success(t("host.capacitySaved", { n: draft }));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("host.capacitySaveFailed"));
+      toast.error(humanError(err, t, "host.capacitySaveFailed"));
       setDraft(Number(farm.maxGuests ?? 2));
     } finally {
       setSaving(false);
