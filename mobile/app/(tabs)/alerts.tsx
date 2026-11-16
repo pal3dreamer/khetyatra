@@ -16,6 +16,17 @@ import { todayISO } from "@khetyatra/shared";
 const SEVERITIES = ["Low", "Medium", "High", "Critical"] as const;
 const PAGE_SIZE = 20;
 
+/** Severity chips and the safety query share one word bank (low … critical). */
+const levelKey = (level: string) => `alerts.level.${level.toLowerCase()}`;
+
+/** Risk words come back from the safety query — low / moderate / high / severe. */
+const RISK_LEVEL_KEYS = [
+  "alerts.level.low",
+  "alerts.level.moderate",
+  "alerts.level.high",
+  "alerts.level.severe",
+];
+
 export default function AlertsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -40,9 +51,9 @@ export default function AlertsScreen() {
     try {
       await warningsQuery.refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not refresh alerts.");
+      toast.error(err instanceof ApiError ? err.message : t("alerts.refreshFailed"));
     }
-  }, [warningsQuery, toast]);
+  }, [warningsQuery, toast, t]);
 
   const onLoadMore = () => {
     if (hasMore && !warningsQuery.isFetching) setOffset((o) => o + PAGE_SIZE);
@@ -53,7 +64,7 @@ export default function AlertsScreen() {
     try {
       const { status: perm } = await Location.requestForegroundPermissionsAsync();
       if (perm !== "granted") {
-        toast.error("Location permission is needed to check your area.");
+        toast.error(t("alerts.locationPermission"));
         return;
       }
       const position = await Location.getCurrentPositionAsync({
@@ -69,18 +80,18 @@ export default function AlertsScreen() {
       });
       setSafety(result);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not check your area.");
+      toast.error(err instanceof ApiError ? err.message : t("alerts.checkAreaFailed"));
     }
-  }, [toast]);
+  }, [toast, t]);
 
   return (
     <Screen
       title={t("alerts.title")}
-      subtitle="Active hazard warnings near your stays"
+      subtitle={t("alerts.subtitle")}
       scroll={false}
       headerRight={
         <Button
-          label="Live"
+          label={t("alerts.live")}
           variant="ghost"
           onPress={() => router.push("/alerts/live")}
           testID="go-live"
@@ -88,12 +99,12 @@ export default function AlertsScreen() {
       }
     >
       <View style={styles.chips}>
-        <Chip label="Active" selected={status === "Active"} onPress={() => { setStatus("Active"); setOffset(0); }} tone="brand" />
-        <Chip label="All" selected={status === "all"} onPress={() => { setStatus("all"); setOffset(0); }} />
+        <Chip label={t("alerts.status.active")} selected={status === "Active"} onPress={() => { setStatus("Active"); setOffset(0); }} tone="brand" />
+        <Chip label={t("common.all")} selected={status === "all"} onPress={() => { setStatus("all"); setOffset(0); }} />
         {SEVERITIES.map((s) => (
           <Chip
             key={s}
-            label={s}
+            label={t(levelKey(s))}
             selected={severity === s}
             onPress={() => { setSeverity(severity === s ? undefined : s); setOffset(0); }}
             tone={s === "Critical" || s === "High" ? "danger" : "warning"}
@@ -102,7 +113,7 @@ export default function AlertsScreen() {
       </View>
 
       <Button
-        label="Check the safety of my area"
+        label={t("alerts.checkArea")}
         variant="secondary"
         onPress={onCheckMyArea}
         fullWidth
@@ -112,7 +123,7 @@ export default function AlertsScreen() {
       <PushPriming context="alerts" />
 
       <Button
-        label="Report a hazard you can see"
+        label={t("alerts.reportHazard")}
         variant="secondary"
         onPress={() => router.push("/report")}
         fullWidth
@@ -121,12 +132,12 @@ export default function AlertsScreen() {
 
       {safety ? (
         <Card style={styles.safetyCard}>
-          <Text style={[styles.safetyTitle, typography.heading]}>Your area right now</Text>
+          <Text style={[styles.safetyTitle, typography.heading]}>{t("alerts.yourArea")}</Text>
           <Text style={[styles.body, typography.body]}>
-            {safety?.overall_level_name ?? "Unknown"}
+            {safety?.overall_level_name ?? t("alerts.unknown")}
             {safety?.overall_level >= 0
-              ? ` — ${["Low", "Moderate", "High", "Severe"][safety.overall_level]} risk`
-              : " — insufficient data"}
+              ? t(RISK_LEVEL_KEYS[safety.overall_level])
+              : t("alerts.insufficientData")}
           </Text>
           {safety?.disclaimer ? (
             <Text style={[styles.muted, typography.caption]}>{safety.disclaimer}</Text>
@@ -156,15 +167,15 @@ export default function AlertsScreen() {
             </View>
           ) : warningsQuery.error ? (
             <EmptyState
-              title="Could not load alerts"
-              message={warningsQuery.error instanceof ApiError ? warningsQuery.error.message : "Please try again."}
-              actionLabel="Try again"
+              title={t("alerts.loadError")}
+              message={warningsQuery.error instanceof ApiError ? warningsQuery.error.message : t("common.pleaseTryAgain")}
+              actionLabel={t("common.retry")}
               onAction={() => void warningsQuery.refetch()}
             />
           ) : (
             <EmptyState
               title={t("alerts.empty")}
-              message="We will notify you as soon as that changes."
+              message={t("alerts.notifyChange")}
             />
           )
         }
@@ -175,7 +186,7 @@ export default function AlertsScreen() {
                 {item.title}
               </Text>
               <Chip
-                label={item.severity}
+                label={t(levelKey(item.severity), { defaultValue: item.severity })}
                 tone={item.severity === "Critical" || item.severity === "High" ? "danger" : "warning"}
               />
             </View>
@@ -183,15 +194,15 @@ export default function AlertsScreen() {
               {item.description}
             </Text>
             <View style={styles.footRow}>
-              <Text style={styles.meta}>{item.farmName ?? "Area-wide"}</Text>
-              <Text style={styles.meta}>{item.impactRadiusKm} km radius</Text>
+              <Text style={styles.meta}>{item.farmName ?? t("offline.areaWide")}</Text>
+              <Text style={styles.meta}>{t("alerts.kmRadius", { km: item.impactRadiusKm })}</Text>
             </View>
           </Card>
         )}
         ListFooterComponent={
           hasMore ? (
             <Button
-              label="Load more"
+              label={t("common.loadMore")}
               variant="ghost"
               onPress={onLoadMore}
               loading={warningsQuery.isFetching}

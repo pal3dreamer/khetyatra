@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { SafetyBadge } from "@/ui/SafetyBadge";
 import { Chip } from "@/ui/Chip";
@@ -21,6 +22,7 @@ export interface FarmCardProps {
 }
 
 export function FarmCard({ farm, riskLevel, onPress, testID }: FarmCardProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.card} testID={testID}>
       <Text style={[styles.name, typography.heading]} numberOfLines={1}>
@@ -34,20 +36,20 @@ export function FarmCard({ farm, riskLevel, onPress, testID }: FarmCardProps) {
         {riskLevel != null ? (
           <SafetyBadge level={riskLevel as 0 | 1 | 2 | 3} size="sm" />
         ) : (
-          <Chip label="Risk not checked" />
+          <Chip label={t("farm.noRiskCheck")} />
         )}
         <View style={styles.spacer} />
-        <Chip label={`${farm.maxGuests} guests`} />
+        <Chip label={t("farm.guests", { max: farm.maxGuests })} />
       </View>
 
       <View style={styles.priceRow}>
         <Text style={[styles.price, typography.bodyStrong]}>{formatINR(farm.pricePerNight)}</Text>
-        <Text style={[styles.perNight, typography.caption]}>per night</Text>
+        <Text style={[styles.perNight, typography.caption]}>{t("farm.perNight")}</Text>
       </View>
 
       {onPress ? (
         <Text style={[styles.cta, typography.captionStrong]} onPress={onPress}>
-          View details & dates →
+          {t("farm.viewDetails")}
         </Text>
       ) : null}
     </View>

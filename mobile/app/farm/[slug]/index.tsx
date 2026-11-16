@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { farmService } from "@/features/farms/service";
 import { RiskCard } from "@/features/farms/components/RiskCard";
@@ -17,6 +18,7 @@ import { formatINR, todayISO } from "@khetyatra/shared";
  * the hazard picture before the price.
  */
 export default function FarmDetailScreen() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -48,9 +50,9 @@ export default function FarmDetailScreen() {
       const d = new Date(today);
       d.setUTCDate(d.getUTCDate() + offset);
       const iso = d.toISOString().slice(0, 10);
-      return { iso, label: offset === 0 ? "Today" : d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }) };
+      return { iso, label: offset === 0 ? t("farm.today") : d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }) };
     });
-  }, []);
+  }, [t]);
 
   if (farmQuery.isLoading) {
     return (
@@ -66,9 +68,9 @@ export default function FarmDetailScreen() {
     return (
       <Screen>
         <EmptyState
-          title="Could not load this farmstay"
-          message={farmQuery.error instanceof ApiError ? farmQuery.error.message : "Please try again."}
-          actionLabel="Try again"
+          title={t("farm.loadErrorTitle")}
+          message={farmQuery.error instanceof ApiError ? farmQuery.error.message : t("farm.loadErrorMessage")}
+          actionLabel={t("common.retry")}
           onAction={() => void farmQuery.refetch()}
         />
       </Screen>
@@ -91,9 +93,9 @@ export default function FarmDetailScreen() {
           <Text style={[styles.location, typography.body]}>{farm.location}</Text>
           <View style={styles.priceRow}>
             <Text style={[styles.price, typography.heading]}>{formatINR(farm.pricePerNight)}</Text>
-            <Text style={[styles.perNight, typography.caption]}>per night</Text>
+            <Text style={[styles.perNight, typography.caption]}>{t("farm.perNight")}</Text>
             <View style={styles.spacer} />
-            <Chip label={`${farm.maxGuests} guests max`} />
+            <Chip label={t("farm.guestsMax", { max: farm.maxGuests })} />
           </View>
         </View>
 
@@ -125,17 +127,17 @@ export default function FarmDetailScreen() {
           />
         ) : (
           <Card>
-            <Text style={[styles.body, typography.body]}>
-              We could not load the hazard assessment for this date. Please check again before you
-              travel — the official IMD advisory still applies.
-            </Text>
+            <Text style={[styles.body, typography.body]}>{t("farm.hazardBody")}</Text>
           </Card>
         )}
 
         {hazardCount > 0 ? (
           <View style={styles.safetyBar}>
             <Text style={[styles.safetyBarText, typography.captionStrong]}>
-              {hazardCount} hazard{hazardCount === 1 ? "" : "s"} at Orange or above for this date.
+              {t(hazardCount === 1 ? "farm.safetyBarOne" : "farm.safetyBarMany", {
+                n: hazardCount,
+                level: t("risk.levelNames.orange"),
+              })}
             </Text>
           </View>
         ) : null}
@@ -148,7 +150,7 @@ export default function FarmDetailScreen() {
 
         {farm.amenities?.length ? (
           <Card>
-            <Text style={[styles.sectionTitle, typography.heading]}>Amenities</Text>
+            <Text style={[styles.sectionTitle, typography.heading]}>{t("farm.amenities")}</Text>
             <View style={styles.amenities}>
               {farm.amenities.map((a) => (
                 <Chip key={a} label={a} />
@@ -158,11 +160,11 @@ export default function FarmDetailScreen() {
         ) : null}
 
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Your host</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("farm.yourHost")}</Text>
           <Text style={[styles.body, typography.body]}>{farm.host}</Text>
           {farm.emergencyContact ? (
             <Text style={[styles.muted, typography.caption]}>
-              Emergency contact: {farm.emergencyContact}
+              {t("farm.emergencyContact", { number: farm.emergencyContact })}
             </Text>
           ) : null}
           {farm.regionalGuidelines ? (
@@ -172,10 +174,10 @@ export default function FarmDetailScreen() {
 
         <View style={styles.actions}>
           <Button
-            label="Choose dates"
+            label={t("farm.chooseDates")}
             onPress={() => {
               if (!farm.id) {
-                toast.error("This farmstay cannot be booked yet.");
+                toast.error(t("farm.cannotBook"));
                 return;
               }
               router.push({

@@ -15,10 +15,11 @@ export default function ProfileScreen() {
   const router = useRouter();
   const toast = useToast();
   const user = useAuthStore((s) => s.user);
+  const role = user?.user_type ?? "guest";
 
   const onSignOut = async () => {
     await authService.logout();
-    toast.success("Signed out.");
+    toast.success(t("profile.signedOut"));
     router.replace("/auth/login");
   };
 
@@ -26,15 +27,19 @@ export default function ProfileScreen() {
     <Screen title={t("profile.title")}>
       <Card>
         <Text style={[styles.name, typography.title]}>
-          {user ? `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.email : "Guest"}
+          {user ? `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.email : t("profile.guest")}
         </Text>
         <Text style={[styles.email, typography.body]}>{user?.email}</Text>
         <View style={styles.badgeRow}>
-          <Text style={[styles.role, typography.captionStrong]}>{user?.user_type ?? "guest"}</Text>
+          <Text style={[styles.role, typography.captionStrong]}>
+            {t(`profile.role.${role}`, { defaultValue: role })}
+          </Text>
           {user?.is_verified ? (
-            <Text style={[styles.verified, typography.captionStrong]}>verified</Text>
+            <Text style={[styles.verified, typography.captionStrong]}>{t("profile.verified")}</Text>
           ) : (
-            <Text style={[styles.unverified, typography.captionStrong]}>email not verified</Text>
+            <Text style={[styles.unverified, typography.captionStrong]}>
+              {t("profile.emailNotVerified")}
+            </Text>
           )}
         </View>
       </Card>

@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { bookingService } from "@/features/booking/service";
 import { farmService } from "@/features/farms/service";
@@ -22,6 +23,7 @@ import { fromServerQuote, pricingDiscrepancy, quote as predictQuote } from "@khe
  * number wins and the guest is told the price changed.
  */
 export default function CheckoutScreen() {
+  const { t } = useTranslation();
   const {
     bookingId,
     bookingCode,
@@ -84,15 +86,15 @@ export default function CheckoutScreen() {
 
   const onExpired = useCallback(() => {
     setExpired(true);
-    toast.error("Your 15-minute hold expired. Please choose your dates again.");
-  }, [toast]);
+    toast.error(t("checkout.holdExpiredToast"));
+  }, [toast, t]);
 
   const cabValid = !cabPickup.trim() || /^\d{6}$/.test(cabPincode.trim());
 
   const onPay = async () => {
     if (!orderQuery.data || !farmQuery.data?.id) return;
     if (!cabValid) {
-      setPayError("The pincode must be 6 digits.");
+      setPayError(t("checkout.pincodeInvalid"));
       return;
     }
     setPayError(null);
@@ -103,8 +105,8 @@ export default function CheckoutScreen() {
         order_id: orderQuery.data.order_id,
         amount: rupeesToPaise(orderQuery.data.amount),
         currency: orderQuery.data.currency,
-        name: "Khetyatra",
-        description: `Farmstay booking ${bookingCode ?? ""}`.trim(),
+        name: t("common.appName"),
+        description: t("checkout.paymentDescription", { code: bookingCode ?? "" }).trim(),
         notes: { booking_id: bookingId ?? "" },
         prefill: {
           contact: farmQuery.data?.host ? undefined : undefined,
@@ -130,9 +132,9 @@ export default function CheckoutScreen() {
       });
     } catch (err: any) {
       if (err?.message === "checkout_cancelled") {
-        toast.error("Payment cancelled. Your seats are still held until the timer runs out.");
+        toast.error(t("checkout.paymentCancelled"));
       } else {
-        setPayError(err?.message ?? "The payment could not be completed.");
+        setPayError(err?.message ?? t("checkout.paymentFailed"));
       }
     } finally {
       setPaying(false);
@@ -141,11 +143,11 @@ export default function CheckoutScreen() {
 
   if (expired) {
     return (
-      <Screen title="Your hold expired">
+      <Screen title={t("checkout.holdExpiredTitle")}>
         <EmptyState
-          title="This hold has expired"
-          message="The 15-minute payment window closed, so the seats were released. Pick your dates again — availability is checked live."
-          actionLabel="Choose new dates"
+          title={t("checkout.holdExpiredCardTitle")}
+          message={t("checkout.holdExpiredMessage")}
+          actionLabel={t("dates.chooseNewDates")}
           onAction={() => router.replace(`/farm/${farmSlug}/dates`)}
         />
       </Screen>
@@ -154,12 +156,12 @@ export default function CheckoutScreen() {
 
   if (!quote) {
     return (
-      <Screen title="Checkout">
+      <Screen title={t("checkout.title")}>
         <Card>
           <Text style={[styles.body, typography.body]}>
             {orderQuery.error instanceof ApiError
               ? orderQuery.error.message
-              : "Preparing your order…"}
+              : t("checkout.preparing")}
           </Text>
         </Card>
       </Screen>
@@ -167,7 +169,10 @@ export default function CheckoutScreen() {
   }
 
   return (
-    <Screen title="Checkout" subtitle={bookingCode ? `Booking ${bookingCode}` : undefined}>
+    <Screen
+      title={t("checkout.title")}
+      subtitle={bookingCode ? t("checkout.bookingCode", { code: bookingCode }) : undefined}
+    >
       {holdExpiresAt ? (
         <HoldCountdown expiresAt={holdExpiresAt} onExpired={onExpired} testID="hold-countdown" />
       ) : null}
@@ -183,21 +188,21 @@ export default function CheckoutScreen() {
       />
 
       <Card>
-        <Text style={[styles.sectionTitle, typography.heading]}>Cab add-on (optional)</Text>
+        <Text style={[styles.sectionTitle, typography.heading]}>{t("checkout.cabAddon")}</Text>
         <Field
-          label="Pickup location"
+          label={t("checkout.pickupLocation")}
           value={cabPickup}
           onChangeText={setCabPickup}
-          placeholder="e.g. Dehradun railway station"
+          placeholder={t("checkout.pickupPlaceholder")}
         />
         <Field
-          label="Pincode"
+          label={t("checkout.pincode")}
           value={cabPincode}
           onChangeText={setCabPincode}
-          placeholder="6 digits"
+          placeholder={t("checkout.pincodePlaceholder")}
           keyboardType="number-pad"
           maxLength={6}
-          error={!cabValid ? "Enter a 6-digit pincode." : null}
+          error={!cabValid ? t("checkout.pincodeError") : null}
         />
       </Card>
 
@@ -208,16 +213,14 @@ export default function CheckoutScreen() {
       ) : null}
 
       <Button
-        label={paying ? "Opening payment…" : "Pay and confirm"}
+        label={paying ? t("checkout.openingPayment") : t("checkout.payAndConfirm")}
         onPress={onPay}
         loading={paying}
         disabled={!cabValid}
         fullWidth
         testID="pay-now"
       />
-      <Text style={[styles.footnote, typography.caption]}>
-        Your payment is held in escrow and released to the host only after you check in safely.
-      </Text>
+      <Text style={[styles.footnote, typography.caption]}>{t("checkout.escrowFootnote")}</Text>
     </Screen>
   );
 }

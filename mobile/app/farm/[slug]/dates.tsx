@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { farmService } from "@/features/farms/service";
 import { bookingService } from "@/features/booking/service";
@@ -21,6 +22,7 @@ import { bookingNights, formatINR, quote as predictQuote, todayISO } from "@khet
  * server, so the stepper can never offer a seat that does not exist.
  */
 export default function DatesScreen() {
+  const { t } = useTranslation();
   const { slug, date } = useLocalSearchParams<{ slug: string; date?: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -104,11 +106,11 @@ export default function DatesScreen() {
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        toast.error("Those seats were just taken. Please pick different dates.");
+        toast.error(t("dates.holdConflict"));
         void calendarQuery.refetch();
         setCheckOut(null);
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Could not hold those seats.");
+        toast.error(err instanceof ApiError ? err.message : t("dates.holdFailed"));
       }
     } finally {
       setHolding(false);
@@ -117,7 +119,7 @@ export default function DatesScreen() {
 
   if (farmQuery.isLoading) {
     return (
-      <Screen title="Choose your dates">
+      <Screen title={t("dates.title")}>
         <Skeleton height={280} />
       </Screen>
     );
@@ -125,11 +127,11 @@ export default function DatesScreen() {
 
   if (!farmQuery.data) {
     return (
-      <Screen title="Choose your dates">
+      <Screen title={t("dates.title")}>
         <EmptyState
-          title="Could not load this farmstay"
-          message={farmQuery.error instanceof ApiError ? farmQuery.error.message : "Please try again."}
-          actionLabel="Try again"
+          title={t("farm.loadErrorTitle")}
+          message={farmQuery.error instanceof ApiError ? farmQuery.error.message : t("farm.loadErrorMessage")}
+          actionLabel={t("common.retry")}
           onAction={() => void farmQuery.refetch()}
         />
       </Screen>
@@ -138,21 +140,21 @@ export default function DatesScreen() {
 
   return (
     <Screen
-      title="Choose your dates"
-      subtitle={`${farmQuery.data.name} · ${formatINR(rate)} per night`}
+      title={t("dates.title")}
+      subtitle={t("dates.subtitle", { name: farmQuery.data.name, price: formatINR(rate) })}
     >
       {calendarQuery.isLoading ? (
         <Skeleton height={300} />
       ) : calendarQuery.error ? (
         <Card>
           <Text style={[styles.body, typography.body]}>
-            We could not load the calendar for this month.{" "}
+            {t("dates.calendarError")}{" "}
             {calendarQuery.error instanceof ApiError
               ? calendarQuery.error.message
-              : "Please try again."}
+              : t("farm.loadErrorMessage")}
           </Text>
           <Button
-            label="Try again"
+            label={t("common.retry")}
             variant="secondary"
             onPress={() => void calendarQuery.refetch()}
             style={styles.retry}
@@ -172,18 +174,18 @@ export default function DatesScreen() {
       )}
 
       <Card>
-        <Text style={[styles.sectionTitle, typography.heading]}>Your stay</Text>
+        <Text style={[styles.sectionTitle, typography.heading]}>{t("dates.yourStay")}</Text>
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, typography.body]}>Check-in</Text>
-          <Text style={[styles.rowValue, typography.body]}>{checkIn ?? "Select a date"}</Text>
+          <Text style={[styles.rowLabel, typography.body]}>{t("dates.checkIn")}</Text>
+          <Text style={[styles.rowValue, typography.body]}>{checkIn ?? t("dates.selectDate")}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, typography.body]}>Check-out</Text>
-          <Text style={[styles.rowValue, typography.body]}>{checkOut ?? "Select a date"}</Text>
+          <Text style={[styles.rowLabel, typography.body]}>{t("dates.checkOut")}</Text>
+          <Text style={[styles.rowValue, typography.body]}>{checkOut ?? t("dates.selectDate")}</Text>
         </View>
         {nights > 0 ? (
           <View style={styles.row}>
-            <Text style={[styles.rowLabel, typography.body]}>Nights</Text>
+            <Text style={[styles.rowLabel, typography.body]}>{t("dates.nights")}</Text>
             <Text style={[styles.rowValue, typography.body]}>{nights}</Text>
           </View>
         ) : null}
@@ -193,22 +195,22 @@ export default function DatesScreen() {
         value={guests}
         max={farmQuery.data.maxGuests}
         onChange={setGuests}
-        hint={farmQuery.data.maxGuests < guests ? "Reduce the guest count to continue." : undefined}
+        hint={farmQuery.data.maxGuests < guests ? t("dates.reduceGuests") : undefined}
         testID="guest-stepper"
       />
 
       {predicted ? (
         <View style={styles.estimate}>
-          <Text style={[styles.estimateLabel, typography.caption]}>Estimated total</Text>
+          <Text style={[styles.estimateLabel, typography.caption]}>{t("dates.estimatedTotal")}</Text>
           <Text style={[styles.estimateValue, typography.heading]}>{formatINR(predicted.total)}</Text>
           <Text style={[styles.estimateNote, typography.caption]}>
-            The final amount is calculated by the server and shown before you pay.
+            {t("dates.estimateNote")}
           </Text>
         </View>
       ) : null}
 
       <Button
-        label={holding ? "Holding seats…" : "Hold these seats for 15 minutes"}
+        label={holding ? t("dates.holding") : t("dates.holdSeats")}
         onPress={onHold}
         disabled={!canHold}
         loading={holding}
@@ -216,9 +218,7 @@ export default function DatesScreen() {
         testID="hold-seats"
       />
       {!canHold ? (
-        <Text style={[styles.hint, typography.caption]}>
-          Pick a check-in and a check-out date to continue.
-        </Text>
+        <Text style={[styles.hint, typography.caption]}>{t("dates.pickDates")}</Text>
       ) : null}
     </Screen>
   );

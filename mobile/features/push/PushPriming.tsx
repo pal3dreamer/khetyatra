@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { Button, Card } from "@/ui";
 import { useToast } from "@/ui/Toast";
@@ -19,6 +20,7 @@ import {
  * (or when the user is signed out), so it costs nothing on the happy path.
  */
 export function PushPriming({ context }: { context: "alerts" | "booking" }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const accessToken = useAuthStore((s) => s.accessToken);
   const [state, setState] = useState<{ visible: boolean; canAskAgain: boolean }>({
@@ -49,34 +51,32 @@ export function PushPriming({ context }: { context: "alerts" | "booking" }) {
       if (permission.granted) {
         await registerDevice();
         setState({ visible: false, canAskAgain: permission.canAskAgain });
-        toast.success("Push alerts are on.");
+        toast.success(t("push.enabled"));
       } else {
         setState({ visible: true, canAskAgain: permission.canAskAgain });
         if (!permission.canAskAgain) {
-          toast.error("Notifications are blocked — enable them in system settings.");
+          toast.error(t("push.blocked"));
         }
       }
     } catch {
-      toast.error("Could not turn on push alerts. Try again.");
+      toast.error(t("push.enableFailed"));
     } finally {
       setBusy(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   if (!state.visible) return null;
 
   return (
     <Card style={styles.card}>
       <Text style={[styles.title, typography.heading]}>
-        {context === "booking" ? "Never miss an alert about your stay" : "Get alerts as push notifications"}
+        {context === "booking" ? t("push.titleBooking") : t("push.titleAlerts")}
       </Text>
       <Text style={[styles.body, typography.body]}>
-        {context === "booking"
-          ? "If an Orange or Red alert covers your dates we will reach you even when the app is closed."
-          : "Hazard warnings reach you as a push notification — even when the app is closed."}
+        {context === "booking" ? t("push.bodyBooking") : t("push.bodyAlerts")}
       </Text>
       <Button
-        label="Turn on push alerts"
+        label={t("push.turnOn")}
         onPress={onEnable}
         loading={busy}
         fullWidth
@@ -85,8 +85,7 @@ export function PushPriming({ context }: { context: "alerts" | "booking" }) {
       />
       {!state.canAskAgain ? (
         <Text style={[styles.note, typography.caption]}>
-          Notifications look blocked. Enable them for Khetyatra in system settings to get this
-          working.
+          {t("push.noteBlocked", { app: t("common.appName") })}
         </Text>
       ) : null}
     </Card>

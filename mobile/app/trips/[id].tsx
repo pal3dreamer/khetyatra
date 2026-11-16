@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { bookingService } from "@/features/booking/service";
 import { farmService } from "@/features/farms/service";
@@ -20,6 +21,7 @@ import { formatDate, formatINR, normalizeBooking, todayISO } from "@khetyatra/sh
  * the server decides eligibility, the app only shows the affordance.
  */
 export default function TripDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -58,7 +60,7 @@ export default function TripDetailScreen() {
 
   if (bookingQuery.isLoading) {
     return (
-      <Screen title="Your trip">
+      <Screen title={t("tripsDetail.title")}>
         <Skeleton height={180} />
       </Screen>
     );
@@ -66,11 +68,11 @@ export default function TripDetailScreen() {
 
   if (!booking) {
     return (
-      <Screen title="Your trip">
+      <Screen title={t("tripsDetail.title")}>
         <EmptyState
-          title="We could not find that booking"
-          message="It may have been cancelled, or it belongs to another account."
-          actionLabel="Back to my trips"
+          title={t("tripsDetail.notFoundTitle")}
+          message={t("tripsDetail.notFoundMessage")}
+          actionLabel={t("tripsDetail.backToTrips")}
           onAction={() => router.replace("/trips")}
         />
       </Screen>
@@ -78,9 +80,9 @@ export default function TripDetailScreen() {
   }
 
   const escrowLabel: Record<string, string> = {
-    Held_In_Escrow: "Held in escrow",
-    Released_To_Host: "Released to host",
-    Refunded_To_Guest: "Refunded",
+    Held_In_Escrow: t("tripsDetail.escrowHeld"),
+    Released_To_Host: t("tripsDetail.escrowReleased"),
+    Refunded_To_Guest: t("tripsDetail.escrowRefunded"),
   };
 
   // F4c — "I'm Safe" for an alert that covers this stay.
@@ -90,9 +92,9 @@ export default function TripDetailScreen() {
     try {
       await warningService.acknowledge(coveringAlert.id);
       setAcked(true);
-      toast.success("You're marked safe — thank you.");
+      toast.success(t("tripsDetail.safeToast"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not record your check-in.");
+      toast.error(err instanceof ApiError ? err.message : t("tripsDetail.checkInFailed"));
     } finally {
       setAcking(false);
     }
@@ -103,7 +105,10 @@ export default function TripDetailScreen() {
       <Card>
         <View style={styles.headerRow}>
           <View style={styles.statusGroup}>
-            <Chip label={booking.status} tone="brand" />
+            <Chip
+              label={t(`tripsDetail.status.${booking.status}`, { defaultValue: booking.status })}
+              tone="brand"
+            />
             {booking.escrowStatus ? (
               <Chip label={escrowLabel[booking.escrowStatus] ?? booking.escrowStatus} />
             ) : null}
@@ -111,31 +116,30 @@ export default function TripDetailScreen() {
         </View>
 
         <View style={styles.detailRow}>
-          <Text style={[styles.detailLabel, typography.body]}>Check-in</Text>
+          <Text style={[styles.detailLabel, typography.body]}>{t("dates.checkIn")}</Text>
           <Text style={[styles.detailValue, typography.body]}>{formatDate(booking.checkIn)}</Text>
         </View>
         <View style={styles.detailRow}>
-          <Text style={[styles.detailLabel, typography.body]}>Check-out</Text>
+          <Text style={[styles.detailLabel, typography.body]}>{t("dates.checkOut")}</Text>
           <Text style={[styles.detailValue, typography.body]}>{formatDate(booking.checkOut)}</Text>
         </View>
         <View style={styles.detailRow}>
-          <Text style={[styles.detailLabel, typography.body]}>Guests</Text>
+          <Text style={[styles.detailLabel, typography.body]}>{t("guest.label")}</Text>
           <Text style={[styles.detailValue, typography.body]}>{booking.guests}</Text>
         </View>
         <View style={styles.detailRow}>
-          <Text style={[styles.detailLabel, typography.body]}>Total paid</Text>
+          <Text style={[styles.detailLabel, typography.body]}>{t("tripsDetail.totalPaid")}</Text>
           <Text style={[styles.totalValue, typography.heading]}>{formatINR(booking.total)}</Text>
         </View>
       </Card>
 
       <Card>
-        <Text style={[styles.sectionTitle, typography.heading]}>Weather-aware changes</Text>
-        <Text style={[styles.body, typography.body]}>
-          If an official Orange or Red alert covers your stay, you can move your dates free of
-          charge — no penalty, full refund if you cancel.
+        <Text style={[styles.sectionTitle, typography.heading]}>
+          {t("tripsDetail.weatherChanges")}
         </Text>
+        <Text style={[styles.body, typography.body]}>{t("tripsDetail.weatherBody")}</Text>
         <Button
-          label="Change dates"
+          label={t("tripsDetail.changeDates")}
           variant="secondary"
           onPress={() => setRescheduleOpen(true)}
           style={styles.action}
@@ -146,21 +150,24 @@ export default function TripDetailScreen() {
       {coveringAlert ? (
         acked ? (
           <Card style={styles.alertCard}>
-            <Text style={[styles.alertTitle, typography.heading]}>{"You're marked safe"}</Text>
-            <Text style={[styles.body, typography.body]}>
-              Thank you — the response team has been told you checked in. You can move your dates
-              free of charge while this alert is active.
+            <Text style={[styles.alertTitle, typography.heading]}>
+              {t("tripsDetail.markedSafeTitle")}
             </Text>
+            <Text style={[styles.body, typography.body]}>{t("tripsDetail.markedSafeBody")}</Text>
           </Card>
         ) : (
           <Card style={styles.alertCard}>
-            <Text style={[styles.alertTitle, typography.heading]}>An alert covers your stay</Text>
+            <Text style={[styles.alertTitle, typography.heading]}>
+              {t("tripsDetail.alertCoversTitle")}
+            </Text>
             <Text style={[styles.body, typography.body]}>
-              {coveringAlert.title} ({coveringAlert.severity}). Tell us you are safe so the
-              response team can focus on the guests who have not checked in.
+              {t("tripsDetail.alertCoversBody", {
+                title: coveringAlert.title,
+                severity: coveringAlert.severity,
+              })}
             </Text>
             <Button
-              label="I'm Safe"
+              label={t("alerts.safe")}
               onPress={onImSafe}
               loading={acking}
               fullWidth
@@ -181,7 +188,7 @@ export default function TripDetailScreen() {
         onDone={() => {
           setRescheduleOpen(false);
           void bookingQuery.refetch();
-          toast.success("Your dates were changed with no fees.");
+          toast.success(t("tripsDetail.datesChangedToast"));
         }}
       />
     </Screen>
@@ -205,6 +212,7 @@ function RescheduleModal({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [month, setMonth] = useState(() => (currentCheckIn || todayISO()).slice(0, 7));
   const [start, setStart] = useState<string | null>(null);
@@ -245,9 +253,7 @@ function RescheduleModal({
       onDone();
     } catch (err) {
       toast.error(
-        err instanceof ApiError
-          ? err.message
-          : "We could not move your dates. Please try different ones."
+        err instanceof ApiError ? err.message : t("tripsDetail.rescheduleFailed")
       );
     } finally {
       setSaving(false);
@@ -259,9 +265,14 @@ function RescheduleModal({
       <View style={styles.modalBackdrop}>
         <View style={styles.modalSheet}>
           <ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
-            <Text style={[styles.modalTitle, typography.heading]}>Choose new dates</Text>
+            <Text style={[styles.modalTitle, typography.heading]}>
+              {t("dates.chooseNewDates")}
+            </Text>
             <Text style={[styles.body, typography.caption]}>
-              Currently {formatDate(currentCheckIn)} → {formatDate(currentCheckOut)}.
+              {t("tripsDetail.currently", {
+                start: formatDate(currentCheckIn),
+                end: formatDate(currentCheckOut),
+              })}
             </Text>
 
             {calendarQuery.isLoading ? (
@@ -279,9 +290,9 @@ function RescheduleModal({
             )}
 
             <View style={styles.modalActions}>
-              <Button label="Cancel" variant="ghost" onPress={onClose} style={styles.flex} />
+              <Button label={t("common.cancel")} variant="ghost" onPress={onClose} style={styles.flex} />
               <Button
-                label="Move my dates"
+                label={t("tripsDetail.moveDates")}
                 onPress={onSave}
                 disabled={!start || !end}
                 loading={saving}

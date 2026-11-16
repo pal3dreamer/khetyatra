@@ -25,9 +25,9 @@ export default function TripsScreen() {
     try {
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not refresh your trips.");
+      toast.error(err instanceof ApiError ? err.message : t("trips.refreshFailed"));
     }
-  }, [refetch, toast]);
+  }, [refetch, toast, t]);
 
   const bookings = data ?? [];
 
@@ -49,16 +49,16 @@ export default function TripsScreen() {
             </View>
           ) : error ? (
             <EmptyState
-              title="Could not load your trips"
-              message={errText(error)}
-              actionLabel="Try again"
+              title={t("trips.loadError")}
+              message={error instanceof ApiError ? error.message : t("trips.tryAgainMoment")}
+              actionLabel={t("common.retry")}
               onAction={() => void refetch()}
             />
           ) : (
             <EmptyState
               title={t("trips.empty")}
-              message="Farmstays you book will appear here with their escrow status."
-              actionLabel="Explore farmstays"
+              message={t("trips.emptyMessage")}
+              actionLabel={t("home.title")}
               onAction={() => router.push("/")}
             />
           )
@@ -71,11 +71,15 @@ export default function TripsScreen() {
               <Text style={[styles.dates, typography.body]}>
                 {formatDate(item.checkIn)} → {formatDate(item.checkOut)}
               </Text>
-              <Text style={[styles.guests, typography.caption]}>{item.guests} guests</Text>
+              <Text style={[styles.guests, typography.caption]}>
+                {t("trips.guests", { n: item.guests })}
+              </Text>
             </View>
             <View style={styles.row}>
               <Text style={[styles.total, typography.bodyStrong]}>₹{item.total.toLocaleString("en-IN")}</Text>
-              <Text style={[styles.status, typography.caption]}>{item.status}</Text>
+              <Text style={[styles.status, typography.caption]}>
+                {t(`trips.status.${item.status}`, { defaultValue: item.status })}
+              </Text>
             </View>
           </Card>
         )}
@@ -83,9 +87,6 @@ export default function TripsScreen() {
     </Screen>
   );
 }
-
-const errText = (error: unknown) =>
-  error instanceof ApiError ? error.message : "Please try again in a moment.";
 
 const styles = StyleSheet.create({
   list: { padding: spacing.base, gap: spacing.md },

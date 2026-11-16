@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import { Button, Card, Screen } from "@/ui";
 import { PushPriming } from "@/features/push/PushPriming";
@@ -13,6 +14,7 @@ import { colors, radius, spacing, typography } from "@/core/theme";
  * screen only confirms it and points the guest at their trips.
  */
 export default function CheckoutSuccessScreen() {
+  const { t } = useTranslation();
   const { bookingId, bookingCode } = useLocalSearchParams<{
     bookingId: string;
     bookingCode?: string;
@@ -20,31 +22,28 @@ export default function CheckoutSuccessScreen() {
   const router = useRouter();
 
   return (
-    <Screen title="You're booked">
+    <Screen title={t("checkout.bookedTitle")}>
       <View style={styles.badge}>
         <Text style={styles.badgeGlyph}>✓</Text>
       </View>
 
       <Card>
         <Text style={[styles.title, typography.heading]}>
-          {bookingCode ? `Booking ${bookingCode}` : "Your booking is confirmed"}
+          {bookingCode ? t("checkout.bookingCode", { code: bookingCode }) : t("checkout.confirmedTitle")}
         </Text>
-        <Text style={[styles.body, typography.body]}>
-          Your payment is held safely in escrow. It is released to the host only after you check in
-          safely — and refunded in full if an official Orange or Red alert covers your stay.
-        </Text>
+        <Text style={[styles.body, typography.body]}>{t("checkout.successBody")}</Text>
       </Card>
 
       <PushPriming context="booking" />
 
       <Button
-        label="View my trips"
+        label={t("checkout.viewTrips")}
         onPress={() => router.replace(`/trips/${bookingId}`)}
         fullWidth
         testID="view-trips"
       />
       <Button
-        label="Back to explore"
+        label={t("checkout.backToExplore")}
         variant="ghost"
         onPress={() => router.replace("/")}
         fullWidth

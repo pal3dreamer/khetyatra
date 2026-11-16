@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { HIT_SIZE } from "@/core/theme";
@@ -29,6 +30,7 @@ export function GuestStepper({
   hint,
   testID,
 }: GuestStepperProps) {
+  const { t } = useTranslation();
   const canDecrease = value > min;
   const canIncrease = value < max;
 
@@ -36,9 +38,9 @@ export function GuestStepper({
     <View style={styles.container} testID={testID}>
       <View style={styles.row}>
         <View style={styles.labelGroup}>
-          <Text style={[styles.label, typography.bodyStrong]}>Guests</Text>
+          <Text style={[styles.label, typography.bodyStrong]}>{t("guest.label")}</Text>
           <Text style={[styles.hint, typography.caption]}>
-            {max > 0 ? `Up to ${max} on these dates` : "No seats available for these dates"}
+            {max > 0 ? t("guest.maxOnDates", { max }) : t("guest.noSeats")}
           </Text>
         </View>
         <View style={styles.controls}>
@@ -46,7 +48,7 @@ export function GuestStepper({
             onPress={() => canDecrease && onChange(value - 1)}
             disabled={!canDecrease}
             accessibilityRole="button"
-            accessibilityLabel="Fewer guests"
+            accessibilityLabel={t("guest.fewer")}
             accessibilityState={{ disabled: !canDecrease }}
             style={[styles.button, !canDecrease && styles.buttonDisabled]}
             testID="guest-decrease"
@@ -60,7 +62,7 @@ export function GuestStepper({
             onPress={() => canIncrease && onChange(value + 1)}
             disabled={!canIncrease}
             accessibilityRole="button"
-            accessibilityLabel="More guests"
+            accessibilityLabel={t("guest.more")}
             accessibilityState={{ disabled: !canIncrease }}
             style={[styles.button, !canIncrease && styles.buttonDisabled]}
             testID="guest-increase"

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { monthBounds, todayISO, type AvailabilityDay, type AvailabilityStatus } from "@khetyatra/shared";
@@ -24,7 +25,7 @@ export interface MonthCalendarProps {
   testID?: string;
 }
 
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 const STATUS_STYLE: Record<AvailabilityStatus, { bg: string; fg: string; note?: string }> = {
   available: { bg: colors.ink.white, fg: colors.ink[900] },
@@ -43,6 +44,8 @@ export function MonthCalendar({
   onNextMonth,
   testID,
 }: MonthCalendarProps) {
+  const { t } = useTranslation();
+
   const byDate = useMemo(() => {
     const map = new Map<string, AvailabilityDay>();
     for (const day of days) map.set(day.date, day);
@@ -68,7 +71,7 @@ export function MonthCalendar({
           onPress={onPrevMonth}
           disabled={!onPrevMonth}
           accessibilityRole="button"
-          accessibilityLabel="Previous month"
+          accessibilityLabel={t("calendar.previousMonth")}
           hitSlop={12}
         >
           <Text style={[styles.nav, !onPrevMonth && styles.navDisabled]}>‹</Text>
@@ -84,7 +87,7 @@ export function MonthCalendar({
           onPress={onNextMonth}
           disabled={!onNextMonth}
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={t("calendar.nextMonth")}
           hitSlop={12}
         >
           <Text style={[styles.nav, !onNextMonth && styles.navDisabled]}>›</Text>
@@ -92,9 +95,9 @@ export function MonthCalendar({
       </View>
 
       <View style={styles.week}>
-        {WEEKDAYS.map((d, i) => (
-          <Text key={`${d}-${i}`} style={[styles.weekday, typography.caption]}>
-            {d}
+        {WEEKDAY_KEYS.map((weekDay) => (
+          <Text key={weekDay} style={[styles.weekday, typography.caption]}>
+            {t(`calendar.weekdays.${weekDay}`)}
           </Text>
         ))}
       </View>
@@ -117,7 +120,10 @@ export function MonthCalendar({
               disabled={disabled}
               accessibilityRole="button"
               accessibilityState={{ disabled, selected: isStart || isEnd }}
-              accessibilityLabel={`${cell.date}, ${status}`}
+              accessibilityLabel={t("calendar.dayLabel", {
+                date: cell.date,
+                status: t(`calendar.statuses.${status}`, { defaultValue: status }),
+              })}
               style={styles.cell}
             >
               <View
@@ -143,10 +149,10 @@ export function MonthCalendar({
       </View>
 
       <View style={styles.legend}>
-        <LegendDot color={colors.ink.white} border={colors.ink[200]} label="Available" />
-        <LegendDot color={colors.ink[100]} border={colors.ink[200]} label="Booked" />
-        <LegendDot color={colors.warningBg} border={colors.warning} label="Held" />
-        <LegendDot color="transparent" border={colors.ink[100]} label="Past" />
+        <LegendDot color={colors.ink.white} border={colors.ink[200]} label={t("calendar.legend.available")} />
+        <LegendDot color={colors.ink[100]} border={colors.ink[200]} label={t("calendar.legend.booked")} />
+        <LegendDot color={colors.warningBg} border={colors.warning} label={t("calendar.legend.held")} />
+        <LegendDot color="transparent" border={colors.ink[100]} label={t("calendar.legend.past")} />
       </View>
     </View>
   );

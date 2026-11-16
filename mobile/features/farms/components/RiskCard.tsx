@@ -1,15 +1,18 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { SafetyBadge } from "@/ui/SafetyBadge";
 import { Button } from "@/ui/Button";
 import { colors, radius, spacing, typography } from "@/core/theme";
+import "@/core/i18n";
 import {
   CONFIDENCE_LABELS,
   HAZARD_LABELS,
   HAZARD_TYPES,
   RISK_LEVELS,
   type HazardScore,
+  type HazardType,
   type RiskLevelCode,
 } from "@khetyatra/shared";
 
@@ -42,15 +45,25 @@ export interface RiskCardProps {
   testID?: string;
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-  IMD: "IMD (India Meteorological Dept.)",
-  SACHET: "SACHET / NDMA",
-  GLOFAS: "GloFAS (Copernicus river discharge)",
-  NASA: "NASA POWER (climatology)",
-  OPEN_METEO: "Open-Meteo (numerical forecast)",
-  CWC: "CWC (Central Water Commission)",
-  GSI: "GSI (Geological Survey of India)",
-  INCOIS: "INCOIS (ocean hazards)",
+/** i18n keys for the source names shown under each hazard. */
+const SOURCE_KEYS: Record<string, string> = {
+  IMD: "risk.sources.imd",
+  SACHET: "risk.sources.sachet",
+  GLOFAS: "risk.sources.glofas",
+  NASA: "risk.sources.nasa",
+  OPEN_METEO: "risk.sources.openMeteo",
+  CWC: "risk.sources.cwc",
+  GSI: "risk.sources.gsi",
+  INCOIS: "risk.sources.incois",
+};
+
+/** i18n keys for the five hazard names (English falls back to HAZARD_LABELS). */
+const HAZARD_KEYS: Record<HazardType, string> = {
+  landslide: "risk.hazards.landslide",
+  flood: "risk.hazards.flood",
+  cyclone: "risk.hazards.cyclone",
+  heat: "risk.hazards.heat",
+  thunderstorm: "risk.hazards.thunderstorm",
 };
 
 export function RiskCard({
@@ -64,24 +77,34 @@ export function RiskCard({
   onRebook,
   testID,
 }: RiskCardProps) {
+  const { t } = useTranslation();
+
+  const hazardLabel = (hazardType: HazardType) =>
+    HAZARD_KEYS[hazardType] ? t(HAZARD_KEYS[hazardType]) : HAZARD_LABELS[hazardType];
+
   // -1 means "beyond the forecast horizon" — never render it as Green.
   const insufficient = overallLevel === -1;
   const level = insufficient ? 0 : (overallLevel as RiskLevelCode);
   const descriptor = RISK_LEVELS[level];
   const levelName = insufficient
-    ? "Insufficient data"
-    : (overallName ?? descriptor?.name ?? "Unknown");
+    ? t("risk.insufficientData")
+    : (overallName ??
+      (descriptor
+        ? t(`risk.levelNames.${descriptor.name.toLowerCase()}`)
+        : t("risk.unknown")));
 
   return (
     <View style={styles.card} testID={testID}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={[styles.title, typography.heading]}>Hazard risk for your stay</Text>
+          <Text style={[styles.title, typography.heading]}>{t("risk.title")}</Text>
           {horizonLabel ? <Text style={[styles.horizon, typography.caption]}>{horizonLabel}</Text> : null}
         </View>
         {insufficient ? (
           <View style={styles.insufficientBadge}>
-            <Text style={[styles.insufficientText, typography.captionStrong]}>Insufficient data</Text>
+            <Text style={[styles.insufficientText, typography.captionStrong]}>
+              {t("risk.insufficientData")}
+            </Text>
           </View>
         ) : (
           <SafetyBadge level={level} showMeaning />
@@ -89,15 +112,16 @@ export function RiskCard({
       </View>
 
       {insufficient ? (
-        <Text style={styles.insufficientBody}>
-          We could not find a forecast close enough to this date. We are showing the historical
-          pattern instead — treat it as guidance, not a guarantee.
-        </Text>
+        <Text style={styles.insufficientBody}>{t("risk.insufficientBody")}</Text>
       ) : null}
 
       {confidence ? (
         <Text style={[styles.confidence, typography.caption]}>
-          Confidence: {CONFIDENCE_LABELS[confidence] ?? confidence}
+          {t("risk.confidence", {
+            value: CONFIDENCE_LABELS[confidence]
+              ? t(`risk.confidenceLevels.${confidence.toLowerCase()}`)
+              : confidence,
+          })}
         </Text>
       ) : null}
 
@@ -107,8 +131,8 @@ export function RiskCard({
           if (!hazard) {
             return (
               <View key={type} style={styles.hazardRow}>
-                <Text style={styles.hazardName}>{HAZARD_LABELS[type]}</Text>
-                <Text style={[styles.hazardMissing, typography.caption]}>No data</Text>
+                <Text style={styles.hazardName}>{hazardLabel(type)}</Text>
+                <Text style={[styles.hazardMissing, typography.caption]}>{t("risk.noData")}</Text>
               </View>
             );
           }
@@ -117,7 +141,7 @@ export function RiskCard({
           return (
             <View key={type} style={styles.hazardRow}>
               <View style={styles.hazardHeader}>
-                <Text style={styles.hazardName}>{HAZARD_LABELS[type]}</Text>
+                <Text style={styles.hazardName}>{hazardLabel(type)}</Text>
                 <SafetyBadge level={hazardLevel} size="sm" />
               </View>
               {hazard.reasons?.length ? (
@@ -127,7 +151,7 @@ export function RiskCard({
                 <View style={styles.sources}>
                   {Object.entries(hazard.source_times).map(([source, time]) => (
                     <Text key={source} style={[styles.source, typography.caption]}>
-                      {SOURCE_LABELS[source] ?? source}: {time}
+                      {SOURCE_KEYS[source] ? t(SOURCE_KEYS[source]) : source}: {time}
                     </Text>
                   ))}
                 </View>
@@ -136,7 +160,11 @@ export function RiskCard({
                 <Text style={[styles.reason, typography.caption]}>{hazard.climatology_note}</Text>
               ) : null}
               <Text style={[styles.hazardLevelName, typography.caption]}>
-                {hazardDescriptor?.label ?? hazard.level_name}
+                {hazardDescriptor
+                  ? t(`risk.levelLabels.${hazardDescriptor.tone}`)
+                  : t(`risk.levelNames.${hazard.level_name.toLowerCase()}`, {
+                      defaultValue: hazard.level_name,
+                    })}
               </Text>
             </View>
           );
@@ -151,7 +179,7 @@ export function RiskCard({
 
       {canRebookOrCancel && onRebook ? (
         <Button
-          label="Change dates free of charge"
+          label={t("risk.changeDatesFree")}
           variant="secondary"
           onPress={onRebook}
           fullWidth

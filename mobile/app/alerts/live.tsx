@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { warningService, reportService } from "@/features/alerts/service";
 import { Card, Chip, Screen, SkeletonCard } from "@/ui";
@@ -15,7 +16,11 @@ import { colors, spacing, typography } from "@/core/theme";
  */
 const POLL_MS = 30_000;
 
+/** Severity words come back from the server — map them at the display site only. */
+const levelKey = (level: string) => `alerts.level.${level.toLowerCase()}`;
+
 export default function LiveDashboardScreen() {
+  const { t } = useTranslation();
   const warnings = useQuery({
     queryKey: ["warnings", { status: "Active" }],
     queryFn: () => warningService.list({ status: "Active", limit: 10 }),
@@ -37,15 +42,15 @@ export default function LiveDashboardScreen() {
   const sources: any[] = (health.data as any)?.sources ?? [];
 
   return (
-    <Screen title="Live" subtitle="Updates every 30 seconds">
+    <Screen title={t("alerts.live")} subtitle={t("alerts.liveSubtitle")}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Data freshness</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("alerts.dataFreshness")}</Text>
           {health.isLoading ? (
             <SkeletonCard lines={2} />
           ) : sources.length === 0 ? (
             <Text style={[styles.body, typography.body]}>
-              Source health is unavailable right now.
+              {t("alerts.sourceUnavailable")}
             </Text>
           ) : (
             sources.map((source: any) => (
@@ -54,11 +59,15 @@ export default function LiveDashboardScreen() {
                   {source.source_name ?? source.sourceName}
                 </Text>
                 <Chip
-                  label={source.is_healthy ?? source.isHealthy ? "Healthy" : "Stale"}
+                  label={
+                    source.is_healthy ?? source.isHealthy
+                      ? t("alerts.healthy")
+                      : t("alerts.stale")
+                  }
                   tone={source.is_healthy ?? source.isHealthy ? "brand" : "warning"}
                 />
                 {source.ageMinutes != null ? (
-                  <Text style={styles.muted}>{source.ageMinutes} min old</Text>
+                  <Text style={styles.muted}>{t("alerts.minOld", { min: source.ageMinutes })}</Text>
                 ) : null}
               </View>
             ))
@@ -66,39 +75,47 @@ export default function LiveDashboardScreen() {
         </Card>
 
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Active broadcasts</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("alerts.activeBroadcasts")}</Text>
           {warnings.isLoading ? (
             <SkeletonCard lines={2} />
           ) : (warnings.data?.items ?? []).length === 0 ? (
-            <Text style={[styles.body, typography.body]}>Nothing active right now.</Text>
+            <Text style={[styles.body, typography.body]}>{t("alerts.nothingActive")}</Text>
           ) : (
             (warnings.data?.items ?? []).map((w) => (
               <View key={w.id} style={styles.item}>
                 <Text style={[styles.itemTitle, typography.bodyStrong]} numberOfLines={2}>
                   {w.title}
                 </Text>
-                <Text style={styles.muted}>{w.severity} · {w.impactRadiusKm} km</Text>
+                <Text style={styles.muted}>
+                  {t("alerts.warningMeta", {
+                    severity: t(levelKey(w.severity ?? ""), { defaultValue: w.severity ?? "" }),
+                    km: w.impactRadiusKm,
+                  })}
+                </Text>
               </View>
             ))
           )}
         </Card>
 
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Verified reports</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("alerts.verifiedReports")}</Text>
           {reports.isLoading ? (
             <SkeletonCard lines={2} />
           ) : (reports.data ?? []).length === 0 ? (
             <Text style={[styles.body, typography.body]}>
-              No verified reports yet. Reports appear here after a human moderator confirms them.
+              {t("alerts.noVerifiedReports")}
             </Text>
           ) : (
             (reports.data ?? []).map((r: any) => (
               <View key={r.id} style={styles.item}>
                 <Text style={[styles.itemTitle, typography.bodyStrong]} numberOfLines={2}>
-                  {r.details || r.claimed_type || "Hazard report"}
+                  {r.details || r.claimed_type || t("alerts.hazardReport")}
                 </Text>
                 <Text style={styles.muted}>
-                  {r.severity} · {r.location_name ?? r.latitude}
+                  {t("alerts.reportMeta", {
+                    severity: t(levelKey(r.severity ?? ""), { defaultValue: r.severity ?? "" }),
+                    location: r.location_name ?? r.latitude ?? "",
+                  })}
                 </Text>
               </View>
             ))
@@ -106,10 +123,9 @@ export default function LiveDashboardScreen() {
         </Card>
 
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Need help now?</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("alerts.needHelp")}</Text>
           <Text style={[styles.body, typography.body]}>
-            In an emergency call 112. For mountain rescue in Uttarakhand call the state control room
-            on 136069 (or 1800-120-136).
+            {t("alerts.emergencyHelp")}
           </Text>
         </Card>
       </ScrollView>

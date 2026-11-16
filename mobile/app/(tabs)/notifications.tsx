@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { notificationService } from "@/features/alerts/service";
 import { Button, Card, Chip, EmptyState, Screen, SkeletonCard } from "@/ui";
@@ -17,6 +18,7 @@ import type { AppNotification } from "@khetyatra/shared";
  * a local "read" flag that could disagree with the backend.
  */
 export default function NotificationsScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -34,9 +36,9 @@ export default function NotificationsScreen() {
       await query.refetch();
       await queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not refresh notifications.");
+      toast.error(err instanceof ApiError ? err.message : t("notifications.refreshFailed"));
     }
-  }, [query, queryClient, toast]);
+  }, [query, queryClient, toast, t]);
 
   const onOpen = async (notification: AppNotification) => {
     try {
@@ -55,9 +57,9 @@ export default function NotificationsScreen() {
       await notificationService.markAllRead();
       await queryClient.invalidateQueries({ queryKey: ["notifications"] });
       await queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
-      toast.success("All caught up.");
+      toast.success(t("notifications.allRead"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not mark them read.");
+      toast.error(err instanceof ApiError ? err.message : t("notifications.markReadFailed"));
     }
   };
 
@@ -66,21 +68,21 @@ export default function NotificationsScreen() {
 
   return (
     <Screen
-      title="Notifications"
+      title={t("notifications.title")}
       scroll={false}
       headerRight={
-        <Button label="Read all" variant="ghost" onPress={onMarkAllRead} testID="read-all" />
+        <Button label={t("notifications.readAll")} variant="ghost" onPress={onMarkAllRead} testID="read-all" />
       }
     >
       <View style={styles.filterRow}>
         <Chip
-          label="All"
+          label={t("common.all")}
           selected={!unreadOnly}
           onPress={() => setUnreadOnly(false)}
           tone="brand"
         />
         <Chip
-          label="Unread"
+          label={t("notifications.unread")}
           selected={unreadOnly}
           onPress={() => setUnreadOnly(true)}
           tone="brand"
@@ -107,15 +109,15 @@ export default function NotificationsScreen() {
             </View>
           ) : query.error ? (
             <EmptyState
-              title="Could not load notifications"
-              message={query.error instanceof ApiError ? query.error.message : "Please try again."}
-              actionLabel="Try again"
+              title={t("notifications.loadError")}
+              message={query.error instanceof ApiError ? query.error.message : t("common.pleaseTryAgain")}
+              actionLabel={t("common.retry")}
               onAction={() => void query.refetch()}
             />
           ) : (
             <EmptyState
-              title="Nothing here yet"
-              message="Hazard alerts and booking updates will appear here."
+              title={t("notifications.emptyTitle")}
+              message={t("notifications.emptyMessage")}
             />
           )
         }
@@ -138,7 +140,10 @@ export default function NotificationsScreen() {
               <Text style={[styles.itemTitle, typography.bodyStrong]} numberOfLines={2}>
                 {item.title}
               </Text>
-              <Chip label={item.severity} tone={severityTone(item.severity) as any} />
+              <Chip
+                label={t(`notifications.severity.${item.severity}`, { defaultValue: item.severity })}
+                tone={severityTone(item.severity) as any}
+              />
             </View>
             <Text style={[styles.message, typography.body]} numberOfLines={3}>
               {item.message}

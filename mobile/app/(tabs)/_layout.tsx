@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import type { ColorValue } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { colors, typography } from "@/core/theme";
 import { useAuthStore } from "@/core/auth-store";
@@ -23,6 +24,7 @@ type TabIconProps = { color: ColorValue; size: number; focused: boolean };
  * never sees both console tabs.
  */
 export default function TabsLayout() {
+  const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.user_type) ?? "guest";
   const isHost = role === "host" || role === "admin";
   const isAdmin = role === "admin";
@@ -52,7 +54,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Explore",
+          title: t("tabs.explore"),
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons name={focused ? "compass" : "compass-outline"} size={size} color={String(color)} />
           ),
@@ -61,7 +63,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="trips"
         options={{
-          title: "Trips",
+          title: t("tabs.trips"),
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons name={focused ? "briefcase" : "briefcase-outline"} size={size} color={String(color)} />
           ),
@@ -70,7 +72,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="alerts"
         options={{
-          title: "Alerts",
+          title: t("alerts.title"),
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons name={focused ? "warning" : "warning-outline"} size={size} color={String(color)} />
           ),
@@ -79,7 +81,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="notifications"
         options={{
-          title: "Inbox",
+          title: t("tabs.inbox"),
           tabBarBadge: unread.data && unread.data > 0 ? unread.data : undefined,
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons
@@ -93,7 +95,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="host"
         options={{
-          title: "Host",
+          title: t("tabs.host"),
           href: isHost ? "/host" : null,
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons name={focused ? "business" : "business-outline"} size={size} color={String(color)} />
@@ -103,7 +105,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="admin"
         options={{
-          title: "Admin",
+          title: t("tabs.admin"),
           href: isAdmin ? "/admin" : null,
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons name={focused ? "shield-checkmark" : "shield-checkmark-outline"} size={size} color={String(color)} />
@@ -113,7 +115,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: t("profile.title"),
           tabBarIcon: ({ color, size, focused }: TabIconProps) => (
             <Ionicons name={focused ? "person" : "person-outline"} size={size} color={String(color)} />
           ),

@@ -3,6 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
+import { useTranslation } from "react-i18next";
 
 import { farmService } from "@/features/farms/service";
 import { FarmCard } from "@/features/farms/components/FarmCard";
@@ -19,6 +20,7 @@ import { ApiError } from "@/core/api";
  * card is the farm's overall level for the selected date.
  */
 export default function ExploreScreen() {
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const [query, setQuery] = useState("");
@@ -27,6 +29,7 @@ export default function ExploreScreen() {
   const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [date, setDate] = useState(todayISO());
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
   const dateOptions = useMemo(() => {
     const today = new Date(`${todayISO()}T00:00:00Z`);
     return [0, 1, 2, 6].map((offset) => {
@@ -34,13 +37,11 @@ export default function ExploreScreen() {
       d.setUTCDate(d.getUTCDate() + offset);
       return {
         iso: d.toISOString().slice(0, 10),
-        label:
-          offset === 0
-            ? "Today"
-            : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }),
+        isToday: offset === 0,
+        label: d.toLocaleDateString(dateLocale, { day: "numeric", month: "short", timeZone: "UTC" }),
       };
     });
-  }, []);
+  }, [dateLocale]);
 
   const { data, isLoading, isRefetching, refetch, error } = useQuery({
     queryKey: ["farms", { q: submitted, state, near }],
@@ -83,16 +84,16 @@ export default function ExploreScreen() {
     try {
       await refetch();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not refresh the list.");
+      toast.error(err instanceof ApiError ? err.message : t("home.refreshFailed"));
     }
-  }, [refetch, toast]);
+  }, [refetch, toast, t]);
 
   const onUseMyLocation = useCallback(async () => {
     setLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        toast.error("Location permission is needed to search near you.");
+        toast.error(t("home.locationPermission"));
         return;
       }
       const position = await Location.getCurrentPositionAsync({
@@ -100,24 +101,24 @@ export default function ExploreScreen() {
       });
       const { latitude, longitude } = position.coords;
       setNear({ lat: latitude, lng: longitude });
-      toast.success("Showing farmstays near you.");
+      toast.success(t("home.locationFound"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not read your location.");
+      toast.error(err instanceof ApiError ? err.message : t("home.locationFailed"));
     } finally {
       setLocating(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   return (
     <Screen
-      title="Explore farmstays"
-      subtitle="Verified agritourism stays across the Himalaya and beyond"
+      title={t("home.title")}
+      subtitle={t("home.subtitle")}
       scroll={false}
     >
       <View style={styles.search}>
         <Field
-          label="Search"
-          placeholder="Name, place or keyword"
+          label={t("home.search")}
+          placeholder={t("home.searchHint")}
           value={query}
           onChangeText={setQuery}
           onSubmitEditing={onSearch}
@@ -126,12 +127,12 @@ export default function ExploreScreen() {
           containerStyle={styles.field}
           testID="explore-search"
         />
-        <Button label="Search" onPress={onSearch} style={styles.searchButton} testID="explore-search-button" />
+        <Button label={t("home.search")} onPress={onSearch} style={styles.searchButton} testID="explore-search-button" />
       </View>
 
       <View style={styles.chips}>
         <Chip
-          label="All states"
+          label={t("home.allStates")}
           selected={!state}
           onPress={() => setState(undefined)}
           tone="brand"
@@ -145,20 +146,20 @@ export default function ExploreScreen() {
           />
         ))}
         <Chip
-          label={near ? "Near me ✓" : "Near me"}
+          label={near ? t("home.nearMeActive") : t("home.nearMe")}
           selected={!!near}
           onPress={() => (near ? setNear(null) : void onUseMyLocation())}
           tone="brand"
         />
-        {locating ? <Text style={styles.locating}>Finding you…</Text> : null}
+        {locating ? <Text style={styles.locating}>{t("home.locating")}</Text> : null}
       </View>
 
       <View style={styles.dateRow}>
-        <Text style={styles.dateLabel}>Check risk for</Text>
+        <Text style={styles.dateLabel}>{t("home.checkRiskFor")}</Text>
         {dateOptions.map((option) => (
           <Chip
             key={option.iso}
-            label={option.label}
+            label={option.isToday ? t("home.today") : option.label}
             selected={date === option.iso}
             onPress={() => setDate(option.iso)}
           />
@@ -186,16 +187,16 @@ export default function ExploreScreen() {
             </View>
           ) : error ? (
             <EmptyState
-              title="Could not load farmstays"
-              message={error instanceof ApiError ? error.message : "Please try again."}
-              actionLabel="Try again"
+              title={t("home.loadError")}
+              message={error instanceof ApiError ? error.message : t("common.pleaseTryAgain")}
+              actionLabel={t("common.retry")}
               onAction={() => void refetch()}
             />
           ) : (
             <EmptyState
-              title="No farmstays match"
-              message="Try a different search or clear the filters."
-              actionLabel="Clear filters"
+              title={t("home.noMatches")}
+              message={t("home.noMatchesHint")}
+              actionLabel={t("home.clearFilters")}
               onAction={() => {
                 setQuery("");
                 setSubmitted("");
