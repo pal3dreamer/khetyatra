@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import * as Location from "expo-location";
 import * as ImageManipulator from "expo-image-manipulator";
+import { useTranslation } from "react-i18next";
 
 import { Button, Card, Chip, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
@@ -42,16 +43,21 @@ interface Capture {
   exifLng?: number;
 }
 
-const GPS_LABEL: Record<GpsState, { text: string; tone: "brand" | "warning" | "neutral" }> = {
-  idle: { text: "GPS: waiting", tone: "neutral" },
-  locating: { text: "GPS: locating…", tone: "neutral" },
-  locked: { text: "GPS locked", tone: "brand" },
-  unavailable: { text: "GPS unavailable", tone: "warning" },
+const GPS_LABEL: Record<GpsState, { key: string; tone: "brand" | "warning" | "neutral" }> = {
+  idle: { key: "report.gpsWaiting", tone: "neutral" },
+  locating: { key: "report.gpsLocating", tone: "neutral" },
+  locked: { key: "report.gpsLocked", tone: "brand" },
+  unavailable: { key: "report.gpsUnavailable", tone: "warning" },
 };
 
 export default function ReportCameraScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
+
+  /** The displayed label for a hazard type — the payload keeps the raw value. */
+  const hazardLabel = (type: string) =>
+    t(`report.hazardTypes.${type}`, { defaultValue: type });
 
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("back");
@@ -79,7 +85,7 @@ export default function ReportCameraScreen() {
     try {
       const photo = await takePhoto();
       if (!photo) {
-        toast.error("Could not capture the photo. Please try again.");
+        toast.error(t("report.captureFailed"));
         return;
       }
 
@@ -102,9 +108,9 @@ export default function ReportCameraScreen() {
         exifLng: exif.longitude,
       });
     } catch (err: any) {
-      toast.error(err?.message ?? "Could not capture the photo. Please try again.");
+      toast.error(err?.message ?? t("report.captureFailed"));
     }
-  }, [toast]);
+  }, [toast, t]);
 
   const onSubmit = useCallback(async () => {
     if (!capture) return;
@@ -151,35 +157,32 @@ export default function ReportCameraScreen() {
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        toast.error("Only verified guests and hosts can file a hazard report.");
+        toast.error(t("report.onlyVerified"));
       } else {
         // The capture is kept — the user can press submit again.
-        toast.error(err instanceof ApiError ? err.message : "Could not submit the report — press submit to retry.");
+        toast.error(err instanceof ApiError ? err.message : t("report.submitFailed"));
       }
     } finally {
       setBusy(false);
     }
-  }, [capture, hazardType, details, router, toast]);
+  }, [capture, hazardType, details, router, toast, t]);
 
   if (!permission) {
     return (
-      <Screen title="Report a hazard">
-        <Text style={styles.body}>Checking camera permission…</Text>
+      <Screen title={t("report.title")}>
+        <Text style={styles.body}>{t("report.checkingPermission")}</Text>
       </Screen>
     );
   }
 
   if (!permission.granted) {
     return (
-      <Screen title="Report a hazard">
+      <Screen title={t("report.title")}>
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Camera access</Text>
-          <Text style={styles.body}>
-            The camera is capture-only and the photo never leaves your device unencrypted in
-            transit. We need it to photograph the hazard itself.
-          </Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("report.cameraAccess")}</Text>
+          <Text style={styles.body}>{t("report.cameraAccessBody")}</Text>
           <Button
-            label="Allow camera access"
+            label={t("report.allowCamera")}
             onPress={requestPermission}
             fullWidth
             style={styles.action}
@@ -192,24 +195,24 @@ export default function ReportCameraScreen() {
   if (capture) {
     const missingLocation = capture.latitude == null;
     return (
-      <Screen title="Review your photo" subtitle={hazardType}>
+      <Screen title={t("report.reviewTitle")} subtitle={hazardLabel(hazardType)}>
         <Image source={{ uri: capture.uri }} style={styles.preview} />
         <Card>
           <View style={styles.metaRow}>
-            <Text style={[styles.metaLabel, typography.caption]}>GPS</Text>
+            <Text style={[styles.metaLabel, typography.caption]}>{t("report.metaGps")}</Text>
             <Text style={[styles.metaValue, typography.caption]}>
               {missingLocation
-                ? "Unavailable"
+                ? t("report.unavailable")
                 : `${capture.latitude!.toFixed(5)}, ${capture.longitude!.toFixed(5)}`}
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Text style={[styles.metaLabel, typography.caption]}>Captured</Text>
+            <Text style={[styles.metaLabel, typography.caption]}>{t("report.metaCaptured")}</Text>
             <Text style={[styles.metaValue, typography.caption]}>{capture.capturedAt}</Text>
           </View>
           {capture.exifLat != null ? (
             <View style={styles.metaRow}>
-              <Text style={[styles.metaLabel, typography.caption]}>EXIF GPS</Text>
+              <Text style={[styles.metaLabel, typography.caption]}>{t("report.metaExifGps")}</Text>
               <Text style={[styles.metaValue, typography.caption]}>
                 {capture.exifLat.toFixed(5)}, {capture.exifLng?.toFixed(5)}
               </Text>
@@ -220,18 +223,17 @@ export default function ReportCameraScreen() {
         {missingLocation ? (
           <View style={styles.warning}>
             <Text style={[styles.warningText, typography.captionStrong]}>
-              Location missing — the report will still be reviewed, but the credibility score
-              will be lower without a GPS fix.
+              {t("report.locationMissing")}
             </Text>
           </View>
         ) : null}
 
-        <Text style={[styles.label, typography.captionStrong]}>Hazard type</Text>
+        <Text style={[styles.label, typography.captionStrong]}>{t("report.hazardType")}</Text>
         <View style={styles.chips}>
           {HAZARD_TYPES.map((type) => (
             <Chip
               key={type}
-              label={type}
+              label={hazardLabel(type)}
               selected={hazardType === type}
               onPress={() => setHazardType(type)}
               tone="brand"
@@ -240,23 +242,23 @@ export default function ReportCameraScreen() {
         </View>
 
         <Field
-          label="Anything else we should know? (optional)"
+          label={t("report.detailsLabel")}
           value={details}
           onChangeText={setDetails}
-          placeholder="e.g. the road is blocked beyond this point"
+          placeholder={t("report.detailsPlaceholder")}
           multiline
           numberOfLines={4}
         />
 
         <Button
-          label="Submit for review"
+          label={t("report.submitReview")}
           onPress={onSubmit}
           loading={busy}
           fullWidth
           testID="submit-report"
         />
         <Button
-          label="Retake"
+          label={t("report.retake")}
           variant="ghost"
           onPress={() => setCapture(null)}
           fullWidth
@@ -267,7 +269,7 @@ export default function ReportCameraScreen() {
 
   const gpsInfo = GPS_LABEL[gps];
   return (
-    <Screen title="Report a hazard" subtitle="Capture-only — no gallery">
+    <Screen title={t("report.title")} subtitle={t("report.captureOnly")}>
       <View style={styles.cameraWrap}>
         <CameraView
           style={styles.camera}
@@ -277,16 +279,16 @@ export default function ReportCameraScreen() {
           }}
         />
         <View style={styles.gpsPill}>
-          <Chip label={gpsInfo.text} tone={gpsInfo.tone as any} />
+          <Chip label={t(gpsInfo.key)} tone={gpsInfo.tone as any} />
         </View>
       </View>
       <View style={styles.cameraControls}>
         <Button
-          label="Flip"
+          label={t("report.flip")}
           variant="secondary"
           onPress={() => setFacing(facing === "back" ? "front" : "back")}
         />
-        <Button label="Capture" onPress={onCapture} testID="capture-photo" />
+        <Button label={t("report.capture")} onPress={onCapture} testID="capture-photo" />
       </View>
     </Screen>
   );

@@ -39,13 +39,13 @@ export default function ForgotPasswordScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Screen title={t("auth.resetPassword")} subtitle="We will email you a link to set a new password.">
+      <Screen title={t("auth.resetPassword")} subtitle={t("auth.forgotSubtitle")}>
         <Field
           label={t("auth.email")}
           value={email}
           onChangeText={setEmail}
           error={error}
-          placeholder="you@example.com"
+          placeholder={t("auth.emailPlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -53,14 +53,14 @@ export default function ForgotPasswordScreen() {
           testID="forgot-email"
         />
         <Button
-          label="Send reset link"
+          label={t("auth.sendResetLink")}
           onPress={onSubmit}
           loading={loading}
           disabled={sent}
           fullWidth
         />
         {sent ? <Text style={styles.note}>{t("auth.resetSent")}</Text> : null}
-        <Button label="Back to sign in" variant="ghost" onPress={() => router.replace("/auth/login")} />
+        <Button label={t("auth.backToSignIn")} variant="ghost" onPress={() => router.replace("/auth/login")} />
       </Screen>
     </KeyboardAvoidingView>
   );

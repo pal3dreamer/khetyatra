@@ -41,7 +41,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await authService.login(email.trim(), password);
-      toast.success("Welcome back.");
+      toast.success(t("auth.welcomeBack"));
       router.replace((redirect as any) || "/");
     } catch (err) {
       const message =
@@ -67,7 +67,7 @@ export default function LoginScreen() {
           value={email}
           onChangeText={setEmail}
           error={errors.email}
-          placeholder="you@example.com"
+          placeholder={t("auth.emailPlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"

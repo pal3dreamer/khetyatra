@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import { Button, Card, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
@@ -15,6 +16,7 @@ import { useAuthStore } from "@/core/auth-store";
  * only verified guests and hosts may file.
  */
 export default function ReportPrimerScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const user = useAuthStore((s) => s.user);
@@ -26,63 +28,50 @@ export default function ReportPrimerScreen() {
   const onStart = useCallback(async () => {
     if (!hydrated) return;
     if (!user) {
-      toast.error("Sign in to file a hazard report.");
+      toast.error(t("report.signInRequired"));
       router.push("/auth/login?redirect=/report");
       return;
     }
     if (!verified) {
-      toast.error("Verify your email before filing a report.");
+      toast.error(t("report.verifyRequired"));
       return;
     }
     setAsking(true);
     router.push("/report/camera");
-  }, [hydrated, user, verified, router, toast]);
+  }, [hydrated, user, verified, router, toast, t]);
 
   return (
     <Screen
-      title="Report a hazard"
-      subtitle="Ground conditions that other travellers should know about"
+      title={t("report.title")}
+      subtitle={t("report.subtitle")}
     >
       <Card>
-        <Text style={[styles.sectionTitle, typography.heading]}>What happens to your photo</Text>
-        <Text style={[styles.body, typography.body]}>
-          The photo is checked against seven independent signals — EXIF GPS versus your device GPS,
-          camera hardware, capture time, rainfall, duplicate detection and an AI classifier — before
-          a human moderator sees it.
-        </Text>
-        <Text style={[styles.body, typography.body]}>
-          It is never published raw. Only confirmed reports are shared, and the original file stays
-          with the moderation desk.
-        </Text>
+        <Text style={[styles.sectionTitle, typography.heading]}>{t("report.photoSection")}</Text>
+        <Text style={[styles.body, typography.body]}>{t("report.photoBody1")}</Text>
+        <Text style={[styles.body, typography.body]}>{t("report.photoBody2")}</Text>
       </Card>
 
       <Card>
-        <Text style={[styles.sectionTitle, typography.heading]}>Who can file</Text>
-        <Text style={[styles.body, typography.body]}>
-          Verified guests and hosts only. We ask for your account so a report can be traced, and so
-          we can tell you what happened to it.
-        </Text>
+        <Text style={[styles.sectionTitle, typography.heading]}>{t("report.whoCanFile")}</Text>
+        <Text style={[styles.body, typography.body]}>{t("report.whoCanFileBody")}</Text>
         {hydrated && !verified ? (
           <View style={styles.notice}>
             <Text style={[styles.noticeText, typography.captionStrong]}>
-              Your email is not verified yet — verify it before filing a report.
+              {t("report.emailNotVerified")}
             </Text>
           </View>
         ) : null}
       </Card>
 
       <Button
-        label="Open the camera"
+        label={t("report.openCamera")}
         onPress={onStart}
         loading={asking}
         disabled={hydrated && !verified}
         fullWidth
         testID="open-camera"
       />
-      <Text style={[styles.footnote, typography.caption]}>
-        The camera is capture-only — the app will not read your photo library, so the capture time
-        and camera hardware stay verifiable.
-      </Text>
+      <Text style={[styles.footnote, typography.caption]}>{t("report.cameraFootnote")}</Text>
     </Screen>
   );
 }

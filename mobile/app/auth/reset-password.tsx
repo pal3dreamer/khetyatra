@@ -22,13 +22,13 @@ export default function ResetPasswordScreen() {
   const onSubmit = async () => {
     const next: typeof errors = {};
     if (!password) next.password = t("common.required");
-    else if (password.length < 8) next.password = "Use at least 8 characters.";
+    else if (password.length < 8) next.password = t("auth.passwordTooShort");
     if (confirm !== password) next.confirm = t("auth.passwordMismatch");
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
     if (!token) {
-      toast.error("This reset link is missing its token. Request a new one.");
+      toast.error(t("auth.resetTokenMissing"));
       return;
     }
 
@@ -46,7 +46,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Screen title="Set a new password" subtitle="Choose a password you have not used before.">
+      <Screen title={t("auth.newPasswordTitle")} subtitle={t("auth.newPasswordSubtitle")}>
         <Field
           label={t("auth.password")}
           value={password}
@@ -64,7 +64,7 @@ export default function ResetPasswordScreen() {
           secureTextEntry
           textContentType="newPassword"
         />
-        <Button label="Update password" onPress={onSubmit} loading={loading} fullWidth />
+        <Button label={t("auth.updatePassword")} onPress={onSubmit} loading={loading} fullWidth />
       </Screen>
     </KeyboardAvoidingView>
   );

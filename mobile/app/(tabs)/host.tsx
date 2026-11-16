@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import { hostService, type EscrowRow } from "@/features/host/service";
 import { Button, Card, Chip, EmptyState, Screen, SkeletonCard } from "@/ui";
@@ -22,6 +23,7 @@ import { formatDate, formatINR } from "@khetyatra/shared";
 type Section = "farms" | "bookings" | "escrow";
 
 export default function HostDashboardScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -61,12 +63,12 @@ export default function HostDashboardScreen() {
 
   return (
     <Screen
-      title="Host console"
+      title={t("host.consoleTitle")}
       subtitle={user ? `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.email : undefined}
       scroll={false}
       headerRight={
         <Button
-          label="New farm"
+          label={t("host.newFarm")}
           variant="ghost"
           onPress={() => router.push("/host/farms/new")}
           testID="new-farm"
@@ -74,15 +76,15 @@ export default function HostDashboardScreen() {
       }
     >
       <View style={styles.kpiRow}>
-        <Kpi label="Farms" value={String(kpis.farmCount)} />
-        <Kpi label="Upcoming" value={String(kpis.upcoming)} />
-        <Kpi label="In escrow" value={formatINR(kpis.held)} />
+        <Kpi label={t("host.farms")} value={String(kpis.farmCount)} />
+        <Kpi label={t("host.upcoming")} value={String(kpis.upcoming)} />
+        <Kpi label={t("host.inEscrow")} value={formatINR(kpis.held)} />
       </View>
 
       <View style={styles.sectionRow}>
-        <Chip label="Farms" selected={section === "farms"} onPress={() => setSection("farms")} tone="brand" />
-        <Chip label="Bookings" selected={section === "bookings"} onPress={() => setSection("bookings")} tone="brand" />
-        <Chip label="Escrow" selected={section === "escrow"} onPress={() => setSection("escrow")} tone="brand" />
+        <Chip label={t("host.farms")} selected={section === "farms"} onPress={() => setSection("farms")} tone="brand" />
+        <Chip label={t("common.bookings")} selected={section === "bookings"} onPress={() => setSection("bookings")} tone="brand" />
+        <Chip label={t("common.escrow")} selected={section === "escrow"} onPress={() => setSection("escrow")} tone="brand" />
       </View>
 
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
@@ -91,9 +93,9 @@ export default function HostDashboardScreen() {
             <SkeletonCard lines={3} />
           ) : farms.length === 0 ? (
             <EmptyState
-              title="You have no farms listed yet"
-              message="Create your first farmstay — it appears in Explore as soon as it is saved."
-              actionLabel="Create a farm"
+              title={t("host.noFarmsTitle")}
+              message={t("host.noFarmsMessage")}
+              actionLabel={t("host.createFarm")}
               onAction={() => router.push("/host/farms/new")}
             />
           ) : (
@@ -102,7 +104,7 @@ export default function HostDashboardScreen() {
                 <FarmRow key={farm.slug} farm={farm} />
               ))}
               <Button
-                label="Broadcast a warning"
+                label={t("host.broadcastWarning")}
                 variant="secondary"
                 onPress={() => router.push("/host/warnings/new")}
                 fullWidth
@@ -116,17 +118,17 @@ export default function HostDashboardScreen() {
           bookingsQuery.isLoading ? (
             <SkeletonCard lines={3} />
           ) : (bookingsQuery.data ?? []).length === 0 ? (
-            <EmptyState title="No bookings yet" message="Bookings for your farms appear here." />
+            <EmptyState title={t("host.noBookingsTitle")} message={t("host.noBookingsMessage")} />
           ) : (
             (bookingsQuery.data ?? []).map((booking) => (
               <Card key={booking.id}>
                 <View style={styles.rowBetween}>
                   <Text style={[styles.rowTitle, typography.bodyStrong]}>{booking.farmName}</Text>
-                  <Chip label={booking.status} tone="brand" />
+                  <Chip label={t(`common.status.${booking.status}`, { defaultValue: booking.status })} tone="brand" />
                 </View>
                 <Text style={styles.muted}>
-                  {formatDate(booking.checkIn)} → {formatDate(booking.checkOut)} · {booking.guests} guest
-                  {booking.guests === 1 ? "" : "s"} · {formatINR(booking.total)}
+                  {formatDate(booking.checkIn)} → {formatDate(booking.checkOut)} ·{" "}
+                  {t("host.guestCount", { count: booking.guests })} · {formatINR(booking.total)}
                 </Text>
               </Card>
             ))
@@ -138,8 +140,8 @@ export default function HostDashboardScreen() {
             <SkeletonCard lines={3} />
           ) : (escrowQuery.data ?? []).length === 0 ? (
             <EmptyState
-              title="Nothing in escrow"
-              message="Payments held for your stays are listed here. Funds release after a safe check-in."
+              title={t("host.noEscrowTitle")}
+              message={t("host.noEscrowMessage")}
             />
           ) : (
             (escrowQuery.data ?? []).map((row: EscrowRow) => (
@@ -151,11 +153,13 @@ export default function HostDashboardScreen() {
                   <EscrowChip status={row.escrow_status} />
                 </View>
                 <Text style={styles.muted}>
-                  {row.bookings?.farms?.title ?? "Stay"} · {row.payment_code ?? `#${row.id}`}
+                  {row.bookings?.farms?.title ?? t("host.stay")} · {row.payment_code ?? `#${row.id}`}
                 </Text>
                 <Text style={styles.muted}>
-                  Stay {formatINR(Number(row.stay_amount ?? 0))} + platform fee{" "}
-                  {formatINR(Number(row.platform_fee ?? 0))}
+                  {t("host.escrowBreakdown", {
+                    stay: formatINR(Number(row.stay_amount ?? 0)),
+                    fee: formatINR(Number(row.platform_fee ?? 0)),
+                  })}
                 </Text>
               </Card>
             ))
@@ -163,7 +167,7 @@ export default function HostDashboardScreen() {
         ) : null}
 
         <Button
-          label="Refresh"
+          label={t("host.refresh")}
           variant="ghost"
           onPress={() => {
             void farmsQuery.refetch();
@@ -190,21 +194,23 @@ function Kpi({ label, value }: { label: string; value: string }) {
 }
 
 export function EscrowChip({ status }: { status: string }) {
+  const { t } = useTranslation();
   const tone =
     status === "Held_In_Escrow" ? "warning" : status === "Refunded_To_Guest" ? "neutral" : "brand";
   const label =
     status === "Held_In_Escrow"
-      ? "Held"
+      ? t("host.escrowStatus.held")
       : status === "Released_To_Host"
-        ? "Released"
+        ? t("host.escrowStatus.released")
         : status === "Refunded_To_Guest"
-          ? "Refunded"
+          ? t("host.escrowStatus.refunded")
           : status;
   return <Chip label={label} tone={tone as any} />;
 }
 
 /** A farm row with inline seat-capacity editing (± and Save). */
 function FarmRow({ farm }: { farm: { slug: string; name: string; location?: string; pricePerNight?: number; maxGuests?: number } }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<number>(Number(farm.maxGuests ?? 2));
@@ -216,9 +222,9 @@ function FarmRow({ farm }: { farm: { slug: string; name: string; location?: stri
     try {
       await hostService.updateCapacity(farm.slug, draft);
       await queryClient.invalidateQueries({ queryKey: ["farms"] });
-      toast.success(`Capacity saved: ${draft} guests.`);
+      toast.success(t("host.capacitySaved", { n: draft }));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not save capacity.");
+      toast.error(err instanceof ApiError ? err.message : t("host.capacitySaveFailed"));
       setDraft(Number(farm.maxGuests ?? 2));
     } finally {
       setSaving(false);
@@ -232,13 +238,13 @@ function FarmRow({ farm }: { farm: { slug: string; name: string; location?: stri
           {farm.name}
         </Text>
         <Text style={[styles.rate, typography.bodyStrong]}>
-          {formatINR(Number(farm.pricePerNight ?? 0))}/night
+          {formatINR(Number(farm.pricePerNight ?? 0))}{t("host.perNightSlash")}
         </Text>
       </View>
       {farm.location ? <Text style={styles.muted}>{farm.location}</Text> : null}
 
       <View style={styles.capacityRow}>
-        <Text style={[styles.muted, styles.capacityLabel]}>Seats</Text>
+        <Text style={[styles.muted, styles.capacityLabel]}>{t("host.seats")}</Text>
         <View style={styles.stepper}>
           <Button
             label="−"
@@ -258,7 +264,7 @@ function FarmRow({ farm }: { farm: { slug: string; name: string; location?: stri
         </View>
         {dirty ? (
           <Button
-            label="Save"
+            label={t("common.save")}
             onPress={onSave}
             loading={saving}
             style={styles.saveButton}

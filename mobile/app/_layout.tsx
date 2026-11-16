@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useTranslation } from "react-i18next";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useQuery } from "@tanstack/react-query";
@@ -144,6 +145,7 @@ export default function RootLayout() {
 function PushBridge() {
   const router = useRouter();
   const toast = useToast();
+  const { t } = useTranslation();
   const hydrated = useAuthStore((s) => s.hydrated);
   const accessToken = useAuthStore((s) => s.accessToken);
 
@@ -201,12 +203,12 @@ function PushBridge() {
   useEffect(() => {
     return onNotificationReceived(({ data, title }) => {
       if (data?.kind === "alert") {
-        toast.show(title ?? "New hazard alert received", "error");
+        toast.show(title ?? t("push.newAlertFallback"), "error");
       } else if (title) {
         toast.show(title, "info");
       }
     });
-  }, [toast]);
+  }, [toast, t]);
 
   // Tap → deep link; "I'm Safe" action → acknowledge without opening the
   // screen, then refresh the inbox so the badge drops (F6.4).
@@ -217,10 +219,10 @@ function PushBridge() {
           const acked = await warningService.acknowledgeFromPush(data.deep_link);
           if (acked) {
             await queryClient.invalidateQueries({ queryKey: ["notifications"] });
-            toast.success("You're marked safe — thank you.");
+            toast.success(t("push.imSafeAcked"));
           }
         } catch {
-          toast.error("We could not record your check-in. Open the alert to try again.");
+          toast.error(t("push.imSafeAckFailed"));
         }
         return;
       }
@@ -229,7 +231,7 @@ function PushBridge() {
         if (route) router.push(route as any);
       }
     });
-  }, [router, toast]);
+  }, [router, toast, t]);
 
   // Keep the app-icon badge in step with the server's unread count.
   useEffect(() => {

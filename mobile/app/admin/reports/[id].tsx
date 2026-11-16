@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
+import "@/core/i18n";
 import { adminService, type ReportSignal } from "@/features/admin/service";
 import { Button, Card, Chip, EmptyState, Field, Screen, SkeletonCard } from "@/ui";
 import { useToast } from "@/ui/Toast";
@@ -20,10 +22,10 @@ import { formatDate } from "@khetyatra/shared";
  */
 type Decision = "confirm" | "reject" | "request_info";
 
-const DECISIONS: { key: Decision; label: string; variant: "primary" | "danger" | "secondary" }[] = [
-  { key: "confirm", label: "Confirm — broadcast", variant: "primary" },
-  { key: "request_info", label: "Request info", variant: "secondary" },
-  { key: "reject", label: "Reject", variant: "danger" },
+const DECISIONS: { key: Decision; labelKey: string; variant: "primary" | "danger" | "secondary" }[] = [
+  { key: "confirm", labelKey: "admin.decisionConfirm", variant: "primary" },
+  { key: "request_info", labelKey: "admin.decisionRequestInfo", variant: "secondary" },
+  { key: "reject", labelKey: "admin.decisionReject", variant: "danger" },
 ];
 
 /** Great-circle distance in km (the "GPS delta" shown in the signal table). */
@@ -39,6 +41,7 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
 }
 
 export default function ReportDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -54,6 +57,9 @@ export default function ReportDetailScreen() {
 
   const report = detailQuery.data;
 
+  const statusLabel = (status: string) =>
+    t(`admin.reportStatus.${status}`, { defaultValue: status.replace("_", " ") });
+
   const onSubmit = async () => {
     if (!decision) return;
     setSubmitting(true);
@@ -61,14 +67,14 @@ export default function ReportDetailScreen() {
       await adminService.decide(String(id), decision, reason.trim() || "Moderation review completed.");
       toast.success(
         decision === "confirm"
-          ? "Confirmed — a warning was broadcast."
+          ? t("admin.decisionConfirmedToast")
           : decision === "reject"
-            ? "Report rejected."
-            : "More info requested — back in the queue."
+            ? t("admin.decisionRejectedToast")
+            : t("admin.decisionRequestedToast")
       );
       router.back();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not record the decision.");
+      toast.error(err instanceof ApiError ? err.message : t("admin.decisionFailedToast"));
     } finally {
       setSubmitting(false);
     }
@@ -76,7 +82,7 @@ export default function ReportDetailScreen() {
 
   if (detailQuery.isLoading) {
     return (
-      <Screen title="Report" scroll={false}>
+      <Screen title={t("admin.reportTitle")} scroll={false}>
         <SkeletonCard lines={6} />
       </Screen>
     );
@@ -84,11 +90,11 @@ export default function ReportDetailScreen() {
 
   if (detailQuery.isError || !report) {
     return (
-      <Screen title="Report" scroll={false}>
+      <Screen title={t("admin.reportTitle")} scroll={false}>
         <EmptyState
-          title="Could not load this report"
+          title={t("admin.loadReportFailed")}
           message={detailQuery.error instanceof ApiError ? detailQuery.error.message : undefined}
-          actionLabel="Go back"
+          actionLabel={t("admin.goBack")}
           onAction={() => router.back()}
         />
       </Screen>
@@ -112,7 +118,7 @@ export default function ReportDetailScreen() {
       : null;
 
   return (
-    <Screen title={report.report_code ?? `Report #${report.id}`} scroll={false}>
+    <Screen title={report.report_code ?? t("admin.reportFallbackTitle", { id: report.id })} scroll={false}>
       <ScrollView contentContainerStyle={styles.content}>
         {report.photo_url ? (
           <Image source={{ uri: report.photo_url }} style={styles.photo} resizeMode="cover" />
@@ -120,46 +126,64 @@ export default function ReportDetailScreen() {
 
         <Card>
           <View style={styles.rowBetween}>
-            <Chip label={`${report.credibility_score}/100 · ${report.score_band}`} tone="brand" />
-            <Chip label={report.status.replace("_", " ")} />
+            <Chip
+              label={t("admin.scoreChip", {
+                score: report.credibility_score,
+                band: t(`admin.scoreBand.${report.score_band}`, { defaultValue: report.score_band }),
+              })}
+              tone="brand"
+            />
+            <Chip label={statusLabel(report.status)} />
           </View>
           <Text style={[styles.title, typography.heading]}>{report.claimed_type}</Text>
-          <Text style={styles.muted}>{report.location_name ?? "Unknown location"}</Text>
+          <Text style={styles.muted}>
+            {report.location_name ?? t("admin.unknownLocation")}
+          </Text>
           {report.reported_at ? <Text style={styles.muted}>{formatDate(report.reported_at)}</Text> : null}
           {report.details ? <Text style={[styles.body, typography.body]}>{report.details}</Text> : null}
           <Text style={styles.muted}>
             {report.users
-              ? `Reporter: ${report.users.first_name ?? ""} ${report.users.last_name ?? ""}`.trim() +
-                (report.users.email ? ` · ${report.users.email}` : "")
-              : "Reporter unknown"}
+              ? t("admin.reporter", {
+                  name: `${report.users.first_name ?? ""} ${report.users.last_name ?? ""}`,
+                }).trim() + (report.users.email ? t("admin.reporterEmail", { email: report.users.email }) : "")
+              : t("admin.reporterUnknown")}
           </Text>
         </Card>
 
         <Card>
-          <Text style={[styles.title, typography.heading]}>GPS vs photo EXIF</Text>
+          <Text style={[styles.title, typography.heading]}>{t("admin.gpsVsExif")}</Text>
           <Text style={styles.muted}>
-            Device: {hasGps ? `${Number(report.device_lat).toFixed(5)}, ${Number(report.device_lng).toFixed(5)}` : "no fix"}
+            {t("admin.deviceLine", {
+              value: hasGps
+                ? `${Number(report.device_lat).toFixed(5)}, ${Number(report.device_lng).toFixed(5)}`
+                : t("admin.noFix"),
+            })}
           </Text>
           <Text style={styles.muted}>
-            EXIF:{" "}
-            {hasExif
-              ? `${Number(report.photo_exif_lat).toFixed(5)}, ${Number(report.photo_exif_lng).toFixed(5)}`
-              : "no GPS in photo"}
+            {t("admin.exifLine", {
+              value: hasExif
+                ? `${Number(report.photo_exif_lat).toFixed(5)}, ${Number(report.photo_exif_lng).toFixed(5)}`
+                : t("admin.noGpsInPhoto"),
+            })}
           </Text>
           {report.photo_exif_time ? (
-            <Text style={styles.muted}>Photo taken {formatDate(report.photo_exif_time)}</Text>
+            <Text style={styles.muted}>
+              {t("admin.photoTaken", { date: formatDate(report.photo_exif_time) })}
+            </Text>
           ) : null}
           <Text style={[styles.delta, typography.bodyStrong]}>
             {deltaKm != null
-              ? `Delta: ${deltaKm.toFixed(2)} km${deltaKm > 5 ? " — mismatch, weight against" : " — consistent"}`
-              : "Delta unavailable — one side has no coordinates."}
+              ? deltaKm > 5
+                ? t("admin.deltaMismatch", { km: deltaKm.toFixed(2) })
+                : t("admin.deltaMatch", { km: deltaKm.toFixed(2) })
+              : t("admin.deltaUnavailable")}
           </Text>
         </Card>
 
         <Card>
-          <Text style={[styles.title, typography.heading]}>Signal breakdown</Text>
+          <Text style={[styles.title, typography.heading]}>{t("admin.signalBreakdown")}</Text>
           {(report.report_signals ?? []).length === 0 ? (
-            <Text style={styles.muted}>No signals were stored for this report.</Text>
+            <Text style={styles.muted}>{t("admin.noSignals")}</Text>
           ) : (
             (report.report_signals ?? []).map((signal: ReportSignal, index: number) => (
               <View key={signal.id ?? index} style={styles.signalRow}>
@@ -173,7 +197,10 @@ export default function ReportDetailScreen() {
                   </Text>
                 </View>
                 <Text style={styles.muted} numberOfLines={2}>
-                  {signal.signal_value} · weight {Number(signal.weight).toFixed(2)}
+                  {t("admin.signalWeight", {
+                    value: signal.signal_value,
+                    weight: Number(signal.weight).toFixed(2),
+                  })}
                 </Text>
                 {signal.description ? <Text style={styles.muted}>{signal.description}</Text> : null}
               </View>
@@ -183,19 +210,19 @@ export default function ReportDetailScreen() {
 
         {report.status === "pending_moderation" ? (
           <Card>
-            <Text style={[styles.title, typography.heading]}>Your decision</Text>
+            <Text style={[styles.title, typography.heading]}>{t("admin.yourDecision")}</Text>
             <Field
-              label="Reason (recorded in the audit log)"
+              label={t("admin.reasonLabel")}
               value={reason}
               onChangeText={setReason}
-              placeholder="What made you confirm or reject it?"
+              placeholder={t("admin.reasonPlaceholder")}
               multiline
               testID="decision-reason"
             />
             {DECISIONS.map((option) => (
               <Button
                 key={option.key}
-                label={option.label}
+                label={t(option.labelKey)}
                 variant={decision === option.key ? option.variant : "secondary"}
                 onPress={() => setDecision(option.key)}
                 style={styles.decisionButton}
@@ -203,7 +230,7 @@ export default function ReportDetailScreen() {
               />
             ))}
             <Button
-              label="Submit decision"
+              label={t("admin.submitDecision")}
               variant="primary"
               onPress={onSubmit}
               disabled={!decision}
@@ -214,10 +241,10 @@ export default function ReportDetailScreen() {
           </Card>
         ) : (
           <Card>
-            <Text style={[styles.title, typography.heading]}>Already decided</Text>
+            <Text style={[styles.title, typography.heading]}>{t("admin.alreadyDecided")}</Text>
             <Text style={styles.muted}>
-              Status: {report.status.replace("_", " ")}
-              {report.moderator_note ? ` — “${report.moderator_note}”` : ""}
+              {t("admin.statusLine", { status: statusLabel(report.status) })}
+              {report.moderator_note ? t("admin.moderatorNote", { note: report.moderator_note }) : ""}
             </Text>
           </Card>
         )}

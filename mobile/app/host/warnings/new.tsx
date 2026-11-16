@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import Slider from "@react-native-community/slider";
 import * as Location from "expo-location";
+import { useTranslation } from "react-i18next";
 
 import { hostService } from "@/features/host/service";
 import { Button, Card, Chip, Field, Screen } from "@/ui";
@@ -26,6 +27,7 @@ const MIN_RADIUS = 2;
 const MAX_RADIUS = 35;
 
 export default function NewWarningScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const user = useAuthStore((s) => s.user);
@@ -66,14 +68,14 @@ export default function NewWarningScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        toast.error("Location permission is needed to set the epicentre.");
+        toast.error(t("host.epicentrePermission"));
         return;
       }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setLat(position.coords.latitude.toFixed(6));
       setLng(position.coords.longitude.toFixed(6));
     } catch {
-      toast.error("Could not get a GPS fix — enter the coordinates manually.");
+      toast.error(t("host.gpsManual"));
     } finally {
       setLocating(false);
     }
@@ -94,29 +96,28 @@ export default function NewWarningScreen() {
       });
       setConfirming(false);
       const code = (warning as any)?.warning_code ?? (warning as any)?.id;
-      toast.success(`Warning broadcast — code ${code ?? ""}`.trim());
+      toast.success(t("host.warningBroadcastToast", { code: code ?? "" }).trim());
       router.replace(code ? `/alerts/warning/${code}` : "/host");
     } catch (err) {
       setConfirming(false);
-      toast.error(err instanceof ApiError ? err.message : "Could not broadcast the warning.");
+      toast.error(err instanceof ApiError ? err.message : t("host.broadcastFailed"));
     } finally {
       setDispatching(false);
     }
   };
 
+  const hazardLevelLabel = (level: string) => t(`alerts.level.${level.toLowerCase()}`);
+
   return (
-    <Screen title="Broadcast a warning" subtitle="Dispatches to guests inside the radius">
+    <Screen title={t("host.broadcastWarning")} subtitle={t("host.broadcastSubtitle")}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {farmsQuery.isLoading ? null : farms.length === 0 ? (
           <Card>
-            <Text style={[styles.body, typography.body]}>
-              You have no farms listed yet. A warning can still go out area-wide — add your farm
-              first if you want bookings to be tied to it.
-            </Text>
+            <Text style={[styles.body, typography.body]}>{t("host.noFarmsNote")}</Text>
           </Card>
         ) : (
           <Card>
-            <Text style={[styles.label, typography.captionStrong]}>Farm (optional)</Text>
+            <Text style={[styles.label, typography.captionStrong]}>{t("host.farmOptional")}</Text>
             <View style={styles.chips}>
               {farms.map((farm) => (
                 <Chip
@@ -136,40 +137,42 @@ export default function NewWarningScreen() {
             </View>
             {selectedFarm ? (
               <Text style={styles.muted}>
-                Tied to {selectedFarm.name}
-                {selectedFarm.location ? ` · ${selectedFarm.location}` : ""}
+                {t("host.tiedTo", { name: selectedFarm.name })}
+                {selectedFarm.location
+                  ? t("host.tiedToLocation", { location: selectedFarm.location })
+                  : ""}
               </Text>
             ) : (
-              <Text style={styles.muted}>Area-wide — not tied to one farmstay.</Text>
+              <Text style={styles.muted}>{t("host.areaWideNote")}</Text>
             )}
           </Card>
         )}
 
         <Card>
           <Field
-            label="Headline"
+            label={t("host.headline")}
             value={title}
             onChangeText={setTitle}
-            placeholder="e.g. Landslide risk on the Joshimath road"
-            error={title.length > 0 && title.trim().length < 3 ? "At least 3 characters." : null}
+            placeholder={t("host.headlinePlaceholder")}
+            error={title.length > 0 && title.trim().length < 3 ? t("host.min3Chars") : null}
             testID="warning-title"
           />
           <Field
-            label="Details (optional)"
+            label={t("host.detailsOptional")}
             value={description}
             onChangeText={setDescription}
-            placeholder="What is happening and what guests should do"
+            placeholder={t("host.detailsPlaceholder")}
             multiline
             numberOfLines={4}
             testID="warning-description"
           />
 
-          <Text style={[styles.label, typography.captionStrong]}>Severity</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.severity")}</Text>
           <View style={styles.chips}>
             {SEVERITIES.map((level) => (
               <Chip
                 key={level}
-                label={level}
+                label={hazardLevelLabel(level)}
                 selected={severity === level}
                 onPress={() => setSeverity(level)}
                 tone={level === "Critical" || level === "High" ? "danger" : "warning"}
@@ -177,12 +180,12 @@ export default function NewWarningScreen() {
             ))}
           </View>
 
-          <Text style={[styles.label, typography.captionStrong]}>Duration</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.duration")}</Text>
           <View style={styles.chips}>
             {DURATIONS.map((hours) => (
               <Chip
                 key={hours}
-                label={`${hours} h`}
+                label={t("host.durationHours", { hours })}
                 selected={durationHours === hours}
                 onPress={() => setDurationHours(hours)}
                 tone="brand"
@@ -192,11 +195,11 @@ export default function NewWarningScreen() {
         </Card>
 
         <Card>
-          <Text style={[styles.label, typography.captionStrong]}>Epicentre</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("alerts.epicentre")}</Text>
           <View style={styles.coordRow}>
             <View style={styles.coordField}>
               <Field
-                label="Latitude"
+                label={t("host.latitude")}
                 value={lat}
                 onChangeText={setLat}
                 keyboardType="numeric"
@@ -206,7 +209,7 @@ export default function NewWarningScreen() {
             </View>
             <View style={styles.coordField}>
               <Field
-                label="Longitude"
+                label={t("host.longitude")}
                 value={lng}
                 onChangeText={setLng}
                 keyboardType="numeric"
@@ -216,7 +219,7 @@ export default function NewWarningScreen() {
             </View>
           </View>
           <Button
-            label="Use my location"
+            label={t("host.useMyLocation")}
             variant="secondary"
             onPress={onUseMyLocation}
             loading={locating}
@@ -225,7 +228,7 @@ export default function NewWarningScreen() {
           />
 
           <Text style={[styles.label, typography.captionStrong]}>
-            Radius — {radiusKm} km
+            {t("host.radius", { km: radiusKm })}
           </Text>
           <Slider
             style={styles.slider}
@@ -240,49 +243,58 @@ export default function NewWarningScreen() {
             testID="warning-radius"
           />
           <View style={styles.sliderBounds}>
-            <Text style={styles.muted}>{MIN_RADIUS} km</Text>
-            <Text style={styles.muted}>{MAX_RADIUS} km</Text>
+            <Text style={styles.muted}>{t("alerts.km", { km: MIN_RADIUS })}</Text>
+            <Text style={styles.muted}>{t("alerts.km", { km: MAX_RADIUS })}</Text>
           </View>
-          <Text style={styles.muted}>
-            Everyone booked inside this circle — and every device registered nearby — is warned.
-          </Text>
+          <Text style={styles.muted}>{t("host.radiusNote")}</Text>
         </Card>
 
         <Button
-          label="Review & broadcast"
+          label={t("host.reviewBroadcast")}
           onPress={() => setConfirming(true)}
           disabled={!valid}
           fullWidth
           testID="warning-review"
         />
         {!valid ? (
-          <Text style={styles.hint}>A headline and an epicentre are required.</Text>
+          <Text style={styles.hint}>{t("host.headlineRequired")}</Text>
         ) : null}
       </ScrollView>
 
       <Modal visible={confirming} transparent animationType="fade" onRequestClose={() => setConfirming(false)}>
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
-            <Text style={[styles.sheetTitle, typography.heading]}>Broadcast this warning?</Text>
+            <Text style={[styles.sheetTitle, typography.heading]}>
+              {t("host.confirmTitle")}
+            </Text>
             <Text style={[styles.body, typography.body]}>
               {title}
             </Text>
             <Text style={styles.muted}>
-              {severity} · {durationHours} h · {radiusKm} km radius
-              {selectedFarm ? ` · ${selectedFarm.name}` : " · area-wide"}
+              {t("host.confirmMeta", {
+                severity: hazardLevelLabel(severity),
+                duration: durationHours,
+                radius: radiusKm,
+              })}
+              {t("host.confirmTie", {
+                name: selectedFarm ? selectedFarm.name : t("host.areaWide"),
+              })}
             </Text>
             <Text style={styles.muted}>
-              Epicentre {Number(lat || 0).toFixed(4)}, {Number(lng || 0).toFixed(4)}
+              {t("host.epicentreCoords", {
+                lat: Number(lat || 0).toFixed(4),
+                lng: Number(lng || 0).toFixed(4),
+              })}
             </Text>
             <View style={styles.sheetActions}>
               <Button
-                label="Cancel"
+                label={t("common.cancel")}
                 variant="ghost"
                 onPress={() => setConfirming(false)}
                 style={styles.sheetButton}
               />
               <Button
-                label="Broadcast"
+                label={t("host.broadcast")}
                 onPress={onConfirm}
                 loading={dispatching}
                 style={styles.sheetButton}

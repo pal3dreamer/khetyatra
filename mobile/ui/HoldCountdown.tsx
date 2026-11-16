@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
+import "@/core/i18n";
 import { colors, radius, spacing, typography } from "@/core/theme";
 
 /**
@@ -34,6 +36,7 @@ export function formatRemaining(seconds: number): string {
 }
 
 export function HoldCountdown({ expiresAt, onExpired, testID }: HoldCountdownProps) {
+  const { t } = useTranslation();
   const [seconds, setSeconds] = useState(() => remainingSeconds(expiresAt));
   const expired = useRef(false);
 
@@ -64,7 +67,7 @@ export function HoldCountdown({ expiresAt, onExpired, testID }: HoldCountdownPro
       testID={testID}
     >
       <Text style={[styles.label, typography.captionStrong]}>
-        {done ? "Hold expired" : "Seats held for"}
+        {done ? t("checkout.holdExpired") : t("checkout.seatsHeldFor")}
       </Text>
       <Text style={[styles.time, typography.title, urgent && styles.timeUrgent]}>
         {done ? "0:00" : formatRemaining(seconds)}

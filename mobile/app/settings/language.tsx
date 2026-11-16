@@ -26,7 +26,8 @@ export default function LanguageSettingsScreen() {
   const onPick = async (locale: Locale) => {
     if (i18n.language === locale) return;
     await setLanguage(locale);
-    toast.success(locale === "hi" ? "भाषा बदल गई — हिन्दी।" : "Language set to English.");
+    // Confirmed in the language that was just chosen.
+    toast.success(t(locale === "hi" ? "settings.switchedToHindi" : "settings.switchedToEnglish"));
   };
 
   return (
@@ -46,18 +47,17 @@ export default function LanguageSettingsScreen() {
             />
           ))}
         </View>
-        <Text style={styles.muted}>
-          English is the authoritative bundle for v1 — Hindi covers the core flows; consoles stay
-          in English for now.
-        </Text>
+        <Text style={styles.muted}>{t("settings.languageNote")}</Text>
       </Card>
 
-      <Card>
-        <Text style={[styles.title, typography.heading]}>Bundle check</Text>
-        <Text style={styles.muted}>
-          Keys: {Object.keys(locales.en).length} sections · en and hi carry the same shape.
-        </Text>
-      </Card>
+      {__DEV__ ? (
+        <Card>
+          <Text style={[styles.title, typography.heading]}>{t("settings.bundleCheck")}</Text>
+          <Text style={styles.muted}>
+            {t("settings.bundleCheckBody", { count: Object.keys(locales.en).length })}
+          </Text>
+        </Card>
+      ) : null}
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import { Button, Card, Screen } from "@/ui";
 import { colors, radius, spacing, typography } from "@/core/theme";
@@ -13,6 +14,7 @@ import { colors, radius, spacing, typography } from "@/core/theme";
  * and the photo is never auto-published.
  */
 export default function ReportResultScreen() {
+  const { t } = useTranslation();
   const { score, band } = useLocalSearchParams<{ score: string; band: string }>();
   const router = useRouter();
 
@@ -20,32 +22,30 @@ export default function ReportResultScreen() {
   const bandKey = (band ?? "medium").toLowerCase();
   const tone =
     bandKey === "high"
-      ? { fg: colors.success, bg: colors.successBg, label: "High credibility" }
+      ? { fg: colors.success, bg: colors.successBg, label: t("report.credibilityHigh") }
       : bandKey === "low"
-        ? { fg: colors.warning, bg: colors.warningBg, label: "Low credibility" }
-        : { fg: colors.info, bg: colors.infoBg, label: "Medium credibility" };
+        ? { fg: colors.warning, bg: colors.warningBg, label: t("report.credibilityLow") }
+        : { fg: colors.info, bg: colors.infoBg, label: t("report.credibilityMedium") };
 
   return (
-    <Screen title="Report received">
+    <Screen title={t("report.receivedTitle")}>
       <View style={[styles.scoreCard, { backgroundColor: tone.bg }]}>
         <Text style={[styles.score, typography.display, { color: tone.fg }]}>{numericScore}</Text>
-        <Text style={[styles.outOf, typography.caption]}>credibility score out of 100</Text>
+        <Text style={[styles.outOf, typography.caption]}>{t("report.scoreOutOf")}</Text>
         <Text style={[styles.band, typography.bodyStrong, { color: tone.fg }]}>{tone.label}</Text>
       </View>
 
       <Card>
-        <Text style={[styles.sectionTitle, typography.heading]}>What happens next</Text>
-        <Text style={[styles.body, typography.body]}>
-          Your report is in the moderator queue. A human reviews it against the seven credibility
-          signals before anything is broadcast.
-        </Text>
-        <Text style={[styles.body, typography.body]}>
-          Nothing is published automatically — the photo and your report stay with the moderation
-          desk until a person decides. We will notify you either way.
-        </Text>
+        <Text style={[styles.sectionTitle, typography.heading]}>{t("report.whatNext")}</Text>
+        <Text style={[styles.body, typography.body]}>{t("report.nextBody1")}</Text>
+        <Text style={[styles.body, typography.body]}>{t("report.nextBody2")}</Text>
       </Card>
 
-      <Button label="Back to explore" onPress={() => router.replace("/")} fullWidth />
+      <Button
+        label={t("checkout.backToExplore")}
+        onPress={() => router.replace("/")}
+        fullWidth
+      />
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import { adminService } from "@/features/admin/service";
 import { hostService, type EscrowRow } from "@/features/host/service";
@@ -35,6 +36,7 @@ interface ConfirmState {
 }
 
 export default function AdminConsoleScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -90,33 +92,33 @@ export default function AdminConsoleScreen() {
     try {
       if (confirm.kind === "release") {
         await adminService.release(confirm.id, "Released from the mobile admin console.");
-        toast.success("Escrow released to the host.");
+        toast.success(t("admin.releasedToast"));
       } else if (confirm.kind === "refund") {
         await adminService.refund(confirm.id, "Emergency refund from the mobile admin console.");
-        toast.success("Guest refunded in full.");
+        toast.success(t("admin.refundedToast"));
       } else {
         await hostService.revokeWarning(String(confirm.id));
-        toast.success("Warning revoked.");
+        toast.success(t("admin.revokedToast"));
       }
       setConfirm(null);
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
       await queryClient.invalidateQueries({ queryKey: ["escrow"] });
       await queryClient.invalidateQueries({ queryKey: ["warnings"] });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Action failed.");
+      toast.error(err instanceof ApiError ? err.message : t("admin.actionFailed"));
     } finally {
       setActing(false);
     }
   };
 
   return (
-    <Screen title="Admin console" scroll={false}>
+    <Screen title={t("admin.consoleTitle")} scroll={false}>
       <View style={styles.sectionRow}>
-        <Chip label="Moderate" selected={section === "moderation"} onPress={() => setSection("moderation")} tone="brand" />
-        <Chip label="Bookings" selected={section === "bookings"} onPress={() => setSection("bookings")} tone="brand" />
-        <Chip label="Escrow" selected={section === "escrow"} onPress={() => setSection("escrow")} tone="brand" />
-        <Chip label="Warnings" selected={section === "warnings"} onPress={() => setSection("warnings")} tone="brand" />
-        <Chip label="System" selected={section === "system"} onPress={() => setSection("system")} tone="brand" />
+        <Chip label={t("admin.moderate")} selected={section === "moderation"} onPress={() => setSection("moderation")} tone="brand" />
+        <Chip label={t("common.bookings")} selected={section === "bookings"} onPress={() => setSection("bookings")} tone="brand" />
+        <Chip label={t("common.escrow")} selected={section === "escrow"} onPress={() => setSection("escrow")} tone="brand" />
+        <Chip label={t("admin.warnings")} selected={section === "warnings"} onPress={() => setSection("warnings")} tone="brand" />
+        <Chip label={t("admin.system")} selected={section === "system"} onPress={() => setSection("system")} tone="brand" />
       </View>
 
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
@@ -124,17 +126,17 @@ export default function AdminConsoleScreen() {
           <>
             <View style={styles.chips}>
               <Chip
-                label="Pending"
+                label={t("common.status.Pending")}
                 selected={reportStatus === "pending_moderation"}
                 onPress={() => setReportStatus("pending_moderation")}
               />
               <Chip
-                label="Confirmed"
+                label={t("common.status.Confirmed")}
                 selected={reportStatus === "confirmed"}
                 onPress={() => setReportStatus("confirmed")}
               />
               <Chip
-                label="Rejected"
+                label={t("common.status.Rejected")}
                 selected={reportStatus === "rejected"}
                 onPress={() => setReportStatus("rejected")}
               />
@@ -142,7 +144,14 @@ export default function AdminConsoleScreen() {
             {reportsQuery.isLoading ? (
               <SkeletonCard lines={4} />
             ) : (reportsQuery.data ?? []).length === 0 ? (
-              <EmptyState title="Queue is clear" message={`No ${reportStatus.replace("_", " ")} reports.`} />
+              <EmptyState
+                title={t("admin.queueClearTitle")}
+                message={t("admin.queueClearMessage", {
+                  status: t(`admin.reportStatus.${reportStatus}`, {
+                    defaultValue: reportStatus.replace("_", " "),
+                  }),
+                })}
+              />
             ) : (
               (reportsQuery.data ?? []).map((report) => (
                 <Card key={report.id}>
@@ -153,15 +162,17 @@ export default function AdminConsoleScreen() {
                     </Text>
                   </View>
                   <Text style={[styles.rowTitle, typography.bodyStrong]} numberOfLines={1}>
-                    {report.claimed_type} · {report.location_name ?? "Unknown location"}
+                    {report.claimed_type} · {report.location_name ?? t("admin.unknownLocation")}
                   </Text>
                   <Text style={styles.muted} numberOfLines={1}>
                     {report.users
-                      ? `By ${report.users.first_name ?? ""} ${report.users.last_name ?? ""}`.trim()
+                      ? t("admin.reporterBy", {
+                          name: `${report.users.first_name ?? ""} ${report.users.last_name ?? ""}`,
+                        }).trim()
                       : report.report_code ?? ""}
                   </Text>
                   <Button
-                    label="Review"
+                    label={t("admin.review")}
                     variant="secondary"
                     onPress={() => router.push(`/admin/reports/${report.id}`)}
                     style={styles.rowAction}
@@ -176,11 +187,11 @@ export default function AdminConsoleScreen() {
         {section === "bookings" ? (
           <>
             <View style={styles.chips}>
-              <Chip label="All" selected={!bookingStatus} onPress={() => setBookingStatus(undefined)} />
+              <Chip label={t("common.all")} selected={!bookingStatus} onPress={() => setBookingStatus(undefined)} />
               {BOOKING_FILTERS.map((status) => (
                 <Chip
                   key={status}
-                  label={status}
+                  label={t(`common.status.${status}`)}
                   selected={bookingStatus === status}
                   onPress={() => setBookingStatus(status)}
                 />
@@ -189,7 +200,7 @@ export default function AdminConsoleScreen() {
             {bookingsQuery.isLoading ? (
               <SkeletonCard lines={4} />
             ) : (bookingsQuery.data ?? []).length === 0 ? (
-              <EmptyState title="No bookings" message="Nothing matches this filter." />
+              <EmptyState title={t("admin.noBookingsTitle")} message={t("admin.noBookingsMessage")} />
             ) : (
               (bookingsQuery.data ?? []).map((booking) => (
                 <Card key={booking.id}>
@@ -197,14 +208,14 @@ export default function AdminConsoleScreen() {
                     <Text style={[styles.rowTitle, typography.bodyStrong]} numberOfLines={1}>
                       {booking.farmName}
                     </Text>
-                    <Chip label={booking.status} tone="brand" />
+                    <Chip label={t(`common.status.${booking.status}`, { defaultValue: booking.status })} tone="brand" />
                   </View>
                   <Text style={styles.muted}>
                     {formatDate(booking.checkIn)} → {formatDate(booking.checkOut)} ·{" "}
                     {formatINR(booking.total)}
                   </Text>
                   <Text style={styles.muted}>
-                    {booking.guestName ?? "Guest"}
+                    {booking.guestName ?? t("profile.guest")}
                     {booking.guestEmail ? ` · ${booking.guestEmail}` : ""}
                   </Text>
                 </Card>
@@ -217,7 +228,7 @@ export default function AdminConsoleScreen() {
           escrowQuery.isLoading ? (
             <SkeletonCard lines={4} />
           ) : (escrowQuery.data ?? []).length === 0 ? (
-            <EmptyState title="Ledger is empty" message="No payments have reached escrow yet." />
+            <EmptyState title={t("admin.ledgerEmptyTitle")} message={t("admin.ledgerEmptyMessage")} />
           ) : (
             (escrowQuery.data ?? []).map((row: EscrowRow) => (
               <Card key={row.id}>
@@ -228,7 +239,7 @@ export default function AdminConsoleScreen() {
                   <EscrowChip status={row.escrow_status} />
                 </View>
                 <Text style={styles.muted}>
-                  {row.bookings?.farms?.title ?? "Stay"} · {row.payment_code ?? `#${row.id}`}
+                  {row.bookings?.farms?.title ?? t("host.stay")} · {row.payment_code ?? `#${row.id}`}
                 </Text>
                 <Text style={styles.muted}>
                   {row.bookings?.users
@@ -238,19 +249,31 @@ export default function AdminConsoleScreen() {
                 {row.escrow_status === "Held_In_Escrow" ? (
                   <View style={styles.actions}>
                     <Button
-                      label="Release to host"
+                      label={t("admin.releaseToHost")}
                       variant="secondary"
                       onPress={() =>
-                        setConfirm({ kind: "release", id: row.id, label: `Release ${formatINR(Number(row.total_charged ?? 0))} to the host?` })
+                        setConfirm({
+                          kind: "release",
+                          id: row.id,
+                          label: t("admin.releaseConfirm", {
+                            amount: formatINR(Number(row.total_charged ?? 0)),
+                          }),
+                        })
                       }
                       style={styles.actionButton}
                       testID={`release-${row.id}`}
                     />
                     <Button
-                      label="Emergency refund"
+                      label={t("admin.emergencyRefund")}
                       variant="danger"
                       onPress={() =>
-                        setConfirm({ kind: "refund", id: row.id, label: `Refund ${formatINR(Number(row.total_charged ?? 0))} to the guest in full?` })
+                        setConfirm({
+                          kind: "refund",
+                          id: row.id,
+                          label: t("admin.refundConfirm", {
+                            amount: formatINR(Number(row.total_charged ?? 0)),
+                          }),
+                        })
                       }
                       style={styles.actionButton}
                       testID={`refund-${row.id}`}
@@ -265,7 +288,7 @@ export default function AdminConsoleScreen() {
         {section === "warnings" ? (
           <>
             <Button
-              label="Broadcast a warning"
+              label={t("host.broadcastWarning")}
               variant="secondary"
               fullWidth
               onPress={() => router.push("/host/warnings/new")}
@@ -274,7 +297,10 @@ export default function AdminConsoleScreen() {
             {warningsQuery.isLoading ? (
               <SkeletonCard lines={3} />
             ) : (warningsQuery.data?.items ?? []).length === 0 ? (
-              <EmptyState title="No active warnings" message="Broadcasts and confirmed reports appear here." />
+              <EmptyState
+                title={t("admin.noWarningsTitle")}
+                message={t("admin.noWarningsMessage")}
+              />
             ) : (
               (warningsQuery.data?.items ?? []).map((warning) => (
                 <Card key={warning.id}>
@@ -282,17 +308,22 @@ export default function AdminConsoleScreen() {
                     <Text style={[styles.rowTitle, typography.bodyStrong]} numberOfLines={1}>
                       {warning.title}
                     </Text>
-                    <Chip label={warning.severity} tone={warning.severity === "Critical" || warning.severity === "High" ? "danger" : "warning"} />
+                    <Chip label={t(`alerts.level.${warning.severity.toLowerCase()}`, { defaultValue: warning.severity })} tone={warning.severity === "Critical" || warning.severity === "High" ? "danger" : "warning"} />
                   </View>
                   <Text style={styles.muted}>
-                    {warning.impactRadiusKm} km · {warning.farmName ?? "area-wide"} · until{" "}
-                    {formatDate(warning.expiresAt)}
+                    {t("alerts.km", { km: warning.impactRadiusKm })} ·{" "}
+                    {warning.farmName ?? t("host.areaWide")} ·{" "}
+                    {t("admin.until", { date: formatDate(warning.expiresAt) })}
                   </Text>
                   <Button
-                    label="Revoke"
+                    label={t("admin.revoke")}
                     variant="danger"
                     onPress={() =>
-                      setConfirm({ kind: "revoke", id: Number(warning.id), label: `Revoke “${warning.title}”?` })
+                      setConfirm({
+                        kind: "revoke",
+                        id: Number(warning.id),
+                        label: t("admin.revokeConfirm", { title: warning.title }),
+                      })
                     }
                     style={styles.rowAction}
                     testID={`revoke-${warning.id}`}
@@ -306,11 +337,13 @@ export default function AdminConsoleScreen() {
         {section === "system" ? (
           <>
             <Card>
-              <Text style={[styles.rowTitle, typography.heading]}>Background jobs</Text>
+              <Text style={[styles.rowTitle, typography.heading]}>{t("admin.backgroundJobs")}</Text>
               <Text style={styles.muted}>
-                {jobsQuery.data?.running ? "Scheduler running" : "Scheduler not running"}
+                {jobsQuery.data?.running
+                  ? t("admin.schedulerRunning")
+                  : t("admin.schedulerNotRunning")}
                 {jobsQuery.data?.jobs
-                  ? ` · ${Object.keys(jobsQuery.data.jobs).length} jobs`
+                  ? ` · ${t("admin.jobsCount", { n: Object.keys(jobsQuery.data.jobs).length })}`
                   : ""}
               </Text>
               {jobsQuery.data
@@ -329,8 +362,8 @@ export default function AdminConsoleScreen() {
                         {job.last_error
                           ? job.last_error.slice(0, 40)
                           : job.last_ok_at
-                            ? `ok ${formatDate(job.last_ok_at)}`
-                            : "never run"}
+                            ? t("admin.jobOk", { date: formatDate(job.last_ok_at) })
+                            : t("admin.neverRun")}
                       </Text>
                     </View>
                   ))
@@ -338,11 +371,11 @@ export default function AdminConsoleScreen() {
             </Card>
 
             <Card>
-              <Text style={[styles.rowTitle, typography.heading]}>Source health</Text>
+              <Text style={[styles.rowTitle, typography.heading]}>{t("admin.sourceHealth")}</Text>
               {healthQuery.isLoading ? (
-                <Text style={styles.muted}>Checking sources…</Text>
+                <Text style={styles.muted}>{t("admin.checkingSources")}</Text>
               ) : healthQuery.isError ? (
-                <Text style={styles.errorText}>Could not load source health.</Text>
+                <Text style={styles.errorText}>{t("admin.sourceHealthFailed")}</Text>
               ) : (
                 Object.entries((healthQuery.data as Record<string, any>) ?? {}).map(([name, value]) => (
                   <View key={name} style={styles.jobRow}>
@@ -351,7 +384,7 @@ export default function AdminConsoleScreen() {
                     </Text>
                     <Text style={styles.muted}>
                       {typeof value === "object"
-                        ? String((value as any).status ?? (value as any).state ?? "ok")
+                        ? String((value as any).status ?? (value as any).state ?? t("admin.okStatus"))
                         : String(value)}
                     </Text>
                   </View>
@@ -365,12 +398,18 @@ export default function AdminConsoleScreen() {
       <Modal visible={!!confirm} transparent animationType="fade" onRequestClose={() => setConfirm(null)}>
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
-            <Text style={[styles.sheetTitle, typography.heading]}>Confirm</Text>
+            <Text style={[styles.sheetTitle, typography.heading]}>{t("admin.confirmTitle")}</Text>
             <Text style={[styles.body, typography.body]}>{confirm?.label}</Text>
             <View style={styles.sheetActions}>
-              <Button label="Cancel" variant="ghost" onPress={() => setConfirm(null)} style={styles.sheetButton} />
+              <Button label={t("common.cancel")} variant="ghost" onPress={() => setConfirm(null)} style={styles.sheetButton} />
               <Button
-                label={confirm?.kind === "revoke" ? "Revoke" : confirm?.kind === "refund" ? "Refund" : "Release"}
+                label={
+                  confirm?.kind === "revoke"
+                    ? t("admin.revoke")
+                    : confirm?.kind === "refund"
+                      ? t("admin.refund")
+                      : t("admin.release")
+                }
                 variant={confirm?.kind === "refund" ? "danger" : "primary"}
                 onPress={runConfirm}
                 loading={acting}
@@ -386,11 +425,13 @@ export default function AdminConsoleScreen() {
 }
 
 function ScoreBand({ band, score }: { band?: string; score?: number }) {
+  const { t } = useTranslation();
   const tone = band === "high" ? "brand" : band === "medium" ? "warning" : "neutral";
+  const bandLabel = t(`admin.scoreBand.${band ?? "unknown"}`, { defaultValue: band ?? "unknown" });
   return (
     <View style={styles.bandRow}>
       <Chip label={`${score ?? 0}/100`} tone={tone as any} />
-      <Text style={styles.muted}>{band ?? "unknown"} credibility</Text>
+      <Text style={styles.muted}>{t("admin.credibility", { band: bandLabel })}</Text>
     </View>
   );
 }

@@ -24,14 +24,14 @@ export default function SecuritySettingsScreen() {
   const onSignOut = async () => {
     setBusy("single");
     await authService.logout();
-    toast.success("Signed out.");
+    toast.success(t("settings.signedOut"));
     router.replace("/auth/login");
   };
 
   const onSignOutAll = async () => {
     setBusy("all");
     await authService.logoutAll();
-    toast.success("Signed out of every device.");
+    toast.success(t("settings.signedOutAll"));
     router.replace("/auth/login");
   };
 

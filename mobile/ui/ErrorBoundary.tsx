@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing, typography } from "../core/theme";
+import i18n from "../core/i18n";
 import { Button } from "./Button";
 
 interface Props {
@@ -30,12 +31,10 @@ export class ErrorBoundary extends React.Component<Props> {
 
     return (
       <View style={styles.container}>
-        <Text style={[styles.title, typography.title]}>Something went wrong</Text>
-        <Text style={[styles.message, typography.body]}>
-          The app hit an unexpected error. Your session is safe — nothing was lost.
-        </Text>
+        <Text style={[styles.title, typography.title]}>{i18n.t("errorBoundary.title")}</Text>
+        <Text style={[styles.message, typography.body]}>{i18n.t("errorBoundary.message")}</Text>
         {__DEV__ ? <Text style={[styles.detail, typography.caption]}>{error.message}</Text> : null}
-        <Button label="Reload" onPress={this.props.reset} variant="secondary" />
+        <Button label={i18n.t("errorBoundary.reload")} onPress={this.props.reset} variant="secondary" />
       </View>
     );
   }

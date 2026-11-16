@@ -31,7 +31,7 @@ export default function RegisterScreen() {
     if (!email.trim()) next.email = t("common.required");
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email address.";
     if (!password) next.password = t("common.required");
-    else if (password.length < 8) next.password = "Use at least 8 characters.";
+    else if (password.length < 8) next.password = t("auth.passwordTooShort");
     if (confirm !== password) next.confirm = t("auth.passwordMismatch");
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -49,7 +49,7 @@ export default function RegisterScreen() {
         phone_number: phone.trim() || undefined,
         user_type: userType,
       });
-      toast.success("Account created. Check your email to verify it.");
+      toast.success(t("auth.accountCreated"));
       router.replace("/auth/verify");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t("errors.unknown"));
@@ -63,16 +63,16 @@ export default function RegisterScreen() {
       style={styles.flex}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Screen title="Create your account" subtitle="Verify your email to activate hazard reporting.">
+      <Screen title={t("auth.registerTitle")} subtitle={t("auth.registerSubtitle")}>
         <View style={styles.roleRow}>
           <Chip
-            label="I am a guest"
+            label={t("auth.roleGuest")}
             selected={userType === "guest"}
             onPress={() => setUserType("guest")}
             tone="brand"
           />
           <Chip
-            label="I am a host"
+            label={t("auth.roleHost")}
             selected={userType === "host"}
             onPress={() => setUserType("host")}
             tone="brand"
@@ -99,7 +99,7 @@ export default function RegisterScreen() {
           value={email}
           onChangeText={setEmail}
           error={errors.email}
-          placeholder="you@example.com"
+          placeholder={t("auth.emailPlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -109,7 +109,7 @@ export default function RegisterScreen() {
           label={t("auth.phone")}
           value={phone}
           onChangeText={setPhone}
-          placeholder="+91…"
+          placeholder={t("auth.phonePlaceholder")}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
         />

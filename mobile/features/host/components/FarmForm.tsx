@@ -1,12 +1,13 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { Button, Card, Chip, Field } from "@/ui";
 import { colors, radius, spacing, typography } from "@/core/theme";
+import "@/core/i18n";
 import {
   AMENITIES,
   CATEGORIES,
-  STEP_TITLES,
   type FarmDraft,
   type FarmStep,
   type FieldErrors,
@@ -46,42 +47,43 @@ export function FarmForm({
   onNext,
   onSubmit,
 }: FarmFormProps) {
+  const { t } = useTranslation();
   const districts = draft.state ? districtsOf(draft.state) : [];
   const subs = draft.state && draft.district ? subDistrictsOf(draft.state, draft.district) : [];
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={[styles.stepOverline, typography.overline]}>
-        STEP {step} OF 4 · {STEP_TITLES[step].toUpperCase()}
+        {t(`host.step${step}`)}
       </Text>
 
       {step === 1 ? (
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>What guests will see first</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("host.guestFirst")}</Text>
           <Field
-            label="Farmstay name"
+            label={t("host.farmstayName")}
             value={draft.title}
             onChangeText={(title) => onChange({ title })}
             error={errors.title}
-            placeholder="e.g. Himalayan Orchard"
+            placeholder={t("host.namePlaceholder")}
             testID="farm-title"
           />
           <Field
-            label="Description"
+            label={t("host.description")}
             value={draft.description}
             onChangeText={(description) => onChange({ description })}
             error={errors.description}
-            placeholder="Streams, terraces, a quiet walk to the ridge…"
+            placeholder={t("host.descriptionPlaceholder")}
             multiline
             numberOfLines={5}
             testID="farm-description"
           />
-          <Text style={[styles.label, typography.captionStrong]}>Category</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.categoryLabel")}</Text>
           <View style={styles.chips}>
             {CATEGORIES.map((category) => (
               <Chip
                 key={category}
-                label={category}
+                label={t(`host.categories.${category}`, { defaultValue: category })}
                 selected={draft.category === category}
                 onPress={() => onChange({ category })}
                 tone="brand"
@@ -93,8 +95,8 @@ export function FarmForm({
 
       {step === 2 ? (
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Where it is</Text>
-          <Text style={[styles.label, typography.captionStrong]}>State</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("host.whereItIs")}</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.stateLabel")}</Text>
           <View style={styles.chips}>
             {STATES.map((state) => (
               <Chip
@@ -108,7 +110,7 @@ export function FarmForm({
           </View>
           {errors.state ? <Text style={styles.error}>{errors.state}</Text> : null}
 
-          <Text style={[styles.label, typography.captionStrong]}>District</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.districtLabel")}</Text>
           <View style={styles.chips}>
             {districts.map((district) => (
               <Chip
@@ -122,7 +124,7 @@ export function FarmForm({
           </View>
           {errors.district ? <Text style={styles.error}>{errors.district}</Text> : null}
 
-          <Text style={[styles.label, typography.captionStrong]}>Sub-district (optional)</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.subdistrictLabel")}</Text>
           <View style={styles.chips}>
             {subs.map((sub) => (
               <Chip
@@ -138,15 +140,13 @@ export function FarmForm({
           <Card style={styles.gpsCard}>
             <View style={styles.rowBetween}>
               <View style={styles.gpsText}>
-                <Text style={[styles.label, typography.captionStrong]}>GPS pin (optional)</Text>
+                <Text style={[styles.label, typography.captionStrong]}>{t("host.gpsPin")}</Text>
                 <Text style={styles.muted}>
-                  {gpsState === "locked"
-                    ? "Pinned to your current location."
-                    : "Without a pin the server places you at the district centre — guests still find you."}
+                  {gpsState === "locked" ? t("host.gpsPinned") : t("host.gpsNoPin")}
                 </Text>
               </View>
               <Button
-                label={gpsState === "locked" ? "Pinned ✓" : "Use my location"}
+                label={gpsState === "locked" ? t("host.pinned") : t("host.useMyLocation")}
                 variant="secondary"
                 onPress={onUseGps}
                 disabled={gpsState === "locating" || gpsState === "locked" || !onUseGps}
@@ -165,9 +165,9 @@ export function FarmForm({
 
       {step === 3 ? (
         <Card>
-          <Text style={[styles.sectionTitle, typography.heading]}>Price & capacity</Text>
+          <Text style={[styles.sectionTitle, typography.heading]}>{t("host.priceCapacity")}</Text>
           <Field
-            label="Nightly rate (₹)"
+            label={t("host.nightlyRate")}
             value={draft.nightlyRate}
             onChangeText={(nightlyRate) => onChange({ nightlyRate: nightlyRate.replace(/[^0-9]/g, "") })}
             error={errors.nightlyRate}
@@ -175,7 +175,7 @@ export function FarmForm({
             placeholder="1500"
             testID="farm-rate"
           />
-          <Text style={[styles.label, typography.captionStrong]}>Seats per night</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.seatsPerNight")}</Text>
           <View style={styles.capacityRow}>
             <Button
               label="−"
@@ -194,23 +194,21 @@ export function FarmForm({
             />
           </View>
           {errors.maxGuests ? <Text style={styles.error}>{errors.maxGuests}</Text> : null}
-          <Text style={styles.muted}>
-            Seats are held atomically for 15 minutes at checkout, so double-booking is impossible.
-          </Text>
+          <Text style={styles.muted}>{t("host.seatsNote")}</Text>
         </Card>
       ) : null}
 
       {step === 4 ? (
         <>
           <Card>
-            <Text style={[styles.sectionTitle, typography.heading]}>Amenities</Text>
+            <Text style={[styles.sectionTitle, typography.heading]}>{t("farm.amenities")}</Text>
             <View style={styles.chips}>
               {AMENITIES.map((amenity) => {
                 const selected = draft.amenities.includes(amenity);
                 return (
                   <Chip
                     key={amenity}
-                    label={amenity}
+                    label={t(`host.amenities.${amenity}`, { defaultValue: amenity })}
                     selected={selected}
                     onPress={() =>
                       onChange({
@@ -227,40 +225,48 @@ export function FarmForm({
             {errors.amenities ? <Text style={styles.error}>{errors.amenities}</Text> : null}
           </Card>
 
-          <Text style={[styles.label, typography.captionStrong]}>Live guest-card preview</Text>
+          <Text style={[styles.label, typography.captionStrong]}>{t("host.livePreview")}</Text>
           <Card style={styles.preview}>
             <View style={styles.rowBetween}>
               <Text style={[styles.previewTitle, typography.heading]} numberOfLines={1}>
-                {draft.title.trim() || "Your farmstay name"}
+                {draft.title.trim() || t("host.previewName")}
               </Text>
               <Text style={[styles.previewRate, typography.bodyStrong]}>
                 ₹{Number(draft.nightlyRate || 0).toLocaleString("en-IN")}
-                <Text style={styles.previewUnit}> /night</Text>
+                <Text style={styles.previewUnit}> {t("host.perNightSlash")}</Text>
               </Text>
             </View>
             <Text style={styles.muted}>
               {[draft.subdistrict, draft.district, draft.state].filter(Boolean).join(", ") ||
-                "Location"}
+                t("host.locationFallback")}
             </Text>
             <View style={styles.chips}>
               {draft.amenities.slice(0, 4).map((amenity) => (
-                <Chip key={amenity} label={amenity} />
+                <Chip
+                  key={amenity}
+                  label={t(`host.amenities.${amenity}`, { defaultValue: amenity })}
+                />
               ))}
             </View>
-            <Text style={styles.muted}>Up to {draft.maxGuests} guests · {draft.category}</Text>
+            <Text style={styles.muted}>
+              {t("host.previewMeta", {
+                n: draft.maxGuests,
+                category: t(`host.categories.${draft.category}`, { defaultValue: draft.category }),
+              })}
+            </Text>
           </Card>
         </>
       ) : null}
 
       <View style={styles.actions}>
         {step > 1 ? (
-          <Button label="Back" variant="ghost" onPress={onBack} style={styles.backButton} />
+          <Button label={t("common.back")} variant="ghost" onPress={onBack} style={styles.backButton} />
         ) : null}
         {step < 4 ? (
-          <Button label="Continue" onPress={onNext} fullWidth style={styles.nextButton} testID="farm-next" />
+          <Button label={t("common.continue")} onPress={onNext} fullWidth style={styles.nextButton} testID="farm-next" />
         ) : (
           <Button
-            label="Create farmstay"
+            label={t("host.createFarmstay")}
             onPress={onSubmit}
             loading={submitting}
             fullWidth

@@ -57,16 +57,16 @@ export default function VerifyEmailScreen() {
         ? t("auth.verifySuccess")
         : status === "failed"
           ? t("auth.verifyFailed")
-          : "We sent a verification link to your email address.";
+          : t("auth.verifyLinkSent");
 
   return (
-    <Screen title="Verify your email" subtitle="Paste the code from your verification email.">
+    <Screen title={t("auth.verifyTitle")} subtitle={t("auth.verifySubtitle")}>
       <View style={styles.card}>
         <Text style={[styles.body, typography.body]}>{message}</Text>
       </View>
 
       <Button
-        label="Sign in"
+        label={t("common.signIn")}
         variant="secondary"
         onPress={() => router.replace("/auth/login")}
         fullWidth

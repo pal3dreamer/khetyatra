@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
+import { useTranslation } from "react-i18next";
 
 import { FarmForm } from "@/features/host/components/FarmForm";
 import {
@@ -26,6 +27,7 @@ import { colors } from "@/core/theme";
  * without a fix still gets a correct map position (CFD host flow).
  */
 export default function NewFarmScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
 
@@ -46,7 +48,7 @@ export default function NewFarmScreen() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
         setGpsState("unavailable");
-        toast.error("Location permission is needed for a GPS pin — the district centre works too.");
+        toast.error(t("host.gpsPermission"));
         return;
       }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -58,9 +60,9 @@ export default function NewFarmScreen() {
       setGpsState("locked");
     } catch {
       setGpsState("unavailable");
-      toast.error("Could not get a GPS fix — the district centre will be used instead.");
+      toast.error(t("host.gpsFailed"));
     }
-  }, [toast]);
+  }, [toast, t]);
 
   const goNext = useCallback(() => {
     const found = validateFarmStep(step, draft);
@@ -97,17 +99,17 @@ export default function NewFarmScreen() {
     try {
       const farm = await hostService.createFarm(draftToPayload(draft));
       const slug = (farm as any)?.slug;
-      toast.success("Farmstay created — it is live in Explore.");
+      toast.success(t("host.createdToast"));
       router.replace(slug ? `/farm/${slug}` : "/");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not create the farmstay.");
+      toast.error(err instanceof ApiError ? err.message : t("host.createFailed"));
     } finally {
       setSubmitting(false);
     }
-  }, [draft, router, toast]);
+  }, [draft, router, toast, t]);
 
   return (
-    <Screen title="New farmstay" scroll={false}>
+    <Screen title={t("host.newFarmstayTitle")} scroll={false}>
       <View style={styles.wrap}>
         <FarmForm
           step={step}

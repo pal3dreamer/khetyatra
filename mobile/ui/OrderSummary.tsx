@@ -1,6 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
+import "@/core/i18n";
 import { colors, radius, spacing, typography } from "@/core/theme";
 import { formatINR, type Quote } from "@khetyatra/shared";
 
@@ -36,16 +38,19 @@ export function OrderSummary({
   cabFee,
   testID,
 }: OrderSummaryProps) {
+  const { t } = useTranslation();
   const rows: Array<{ label: string; value: string; strong?: boolean }> = [
     {
-      label: `Stay · ${nights} night${nights === 1 ? "" : "s"} × ${guests} guest${guests === 1 ? "" : "s"}`,
+      label: `${t("checkout.stay")} · ${t("checkout.nights", { count: nights })} × ${t("checkout.guests", {
+        count: guests,
+      })}`,
       value: formatINR(quote.stay),
     },
-    { label: "Platform fee (5%)", value: formatINR(quote.platformFee) },
+    { label: t("checkout.platformFee"), value: formatINR(quote.platformFee) },
   ];
 
   if (cabFee) {
-    rows.push({ label: "Cab add-on", value: formatINR(cabFee) });
+    rows.push({ label: t("checkout.cabAddOn"), value: formatINR(cabFee) });
   }
 
   return (
@@ -64,7 +69,7 @@ export function OrderSummary({
       ))}
 
       <View style={[styles.row, styles.totalRow]}>
-        <Text style={[styles.totalLabel, typography.heading]}>Total payable</Text>
+        <Text style={[styles.totalLabel, typography.heading]}>{t("checkout.totalPayable")}</Text>
         <Text style={[styles.totalValue, typography.title]} testID="order-total">
           {formatINR(quote.total)}
         </Text>
@@ -73,8 +78,7 @@ export function OrderSummary({
       {discrepancy?.differs ? (
         <View style={styles.warning} accessibilityLiveRegion="polite">
           <Text style={[styles.warningText, typography.caption]}>
-            The price changed since you opened this screen. The amount shown is the one that will
-            be charged.
+            {t("checkout.priceChanged")}
           </Text>
         </View>
       ) : null}
