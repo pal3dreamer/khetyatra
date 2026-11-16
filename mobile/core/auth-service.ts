@@ -11,7 +11,8 @@ import type { SessionUser } from "@khetyatra/shared";
 
 export interface LoginResult {
   token: string;
-  refresh_token: string;
+  /** Absent on deployments that predate the refresh contract (see login()). */
+  refresh_token?: string;
   user?: SessionUser;
 }
 
@@ -28,12 +29,17 @@ export const authService = {
   async login(email: string, password: string): Promise<LoginResult> {
     const res = await apiPost<LoginResult>("/auth/login", { email, password }, { anonymous: true });
     const data = res.data;
-    if (!data?.token || !data?.refresh_token) {
+    if (!data?.token) {
       throw new Error("The server did not return a session. Please try again.");
     }
+    // Tolerate a deployment that predates the refresh contract: it returns
+    // only `token`. The session still works for the access token's lifetime
+    // (7 days) and rotation resumes automatically once the backend that
+    // issues `refresh_token` is deployed — requiring it here would reject a
+    // perfectly valid login.
     await useAuthStore.getState().setSession({
       accessToken: data.token,
-      refreshToken: data.refresh_token,
+      refreshToken: data.refresh_token ?? "",
       user: (data.user as SessionUser) ?? null,
     });
     return data;
