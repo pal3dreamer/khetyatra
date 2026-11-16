@@ -184,7 +184,7 @@ The backend charges `stay + 5% platform fee`. The web app displayed `stay + ₹1
 - [x] Hindi translation pass: all `en` keys → `hi` (bundle parity guarded by `i18n.test.ts` — en/hi identical key sets, every static `t()` resolves in both, runtime switch asserted); language switch persists; risk vocabulary reviewed (लandslide=भूस्खलन, flash flood=अचानक बाढ़, cyclone=चक्रवात, extreme heat=अत्यधिक ताप, thunderstorm=गरज और आकाशीय बिजली, level words हरा/पीला/नारंगी/लाल) — every screen's strings extracted to `t()`, consoles included
 - [ ] Performance: bundle ≤ 6 MB gz, cold start ≤ 2.5 s, list image budgets (doc 02 §11) — measure & fix · *bundle measured ≈2.1 MB gz (budget met); cold start 984 ms on a Pixel 8 via `am start -W`; low-end device measurement pending*
 - [ ] Sentry RN (source maps uploaded), crash-free session baseline
-- [ ] Polish: dynamic type, screen-reader pass on risk chips, haptics, empty/error audit across all screens
+- [ ] Polish: dynamic type, screen-reader pass on risk chips, haptics, empty/error audit across all screens · *code-level audit done — every list has loading/empty/error states, `allowFontScaling` never disabled, shared components carry roles/labels/live-regions; TalkBack + 200 % scale pass and haptics (`expo-haptics` → rebuild) still pending*
 - [ ] Store assets: icons, screenshots (per device class), description (EN+HI), **privacy labels** (camera, location, notifications — with rationales), DPDP consent + privacy policy page (hosted on web)
 - [ ] EAS production builds: Android AAB + iOS IPA; Play internal testing track + TestFlight
 - [ ] Release engineering: `main` → tag → `eas submit`; OTA (`eas update`) policy documented for non-native fixes

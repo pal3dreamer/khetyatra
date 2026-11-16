@@ -51,27 +51,49 @@ the app as release-ready.
 
 ## Remaining work
 
-Phases 1–4 have implementation and automated checks in place, with device
-gates still pending. Phase 5 host/admin/settings screens and RTL tests are
-implemented; its Maestro flows are written but have not been run on a device.
-The roadmap checkboxes have not yet been reconciled with that implementation.
+Reconciled with the roadmap as of the Phase 6 i18n/error pass:
 
-Before an Android beta:
+**Done since the first build:**
+- APK built locally (`assembleRelease`, arm64-v8a, 41 MB) and installed on
+  the Pixel 8; cold launch verified (`am start -W` → 984 ms).
+- Offline screen (F9) finalized: cached farm-host emergency contact,
+  last-updated timestamps, app version, translated offline banner.
+- Full i18n extraction: every user-facing string goes through `t()` (screens,
+  consoles, toasts, auth, shared `ui/` components); en/hi parity and static
+  key resolution are guarded by `mobile/__tests__/i18n.test.ts`; Hindi risk
+  vocabulary reviewed (भूस्खलन, अचानक बाढ़, चक्रवात, अत्यधिक ताप …).
+- `humanError` adopted on every catch/error-display site: offline and
+  timeout failures are localized, server messages stay verbatim.
+- Performance measured: JS bundle 5.13 MB raw / **2.17 MB gz** (budget
+  ≤ 6 MB gz); cold start 984 ms on Pixel 8 (budget ≤ 2.5 s). Low-end device
+  measurement still pending.
+- Code-level accessibility audit: `allowFontScaling` never disabled, shared
+  components carry roles/labels/live-regions, every list has
+  loading/empty/error states, lists are text-only (no per-row images).
 
-1. Finish native compilation and verify installation and cold launch.
-2. Deploy the backend changes required by the mobile contracts.
-3. Run real-device auth, booking/Razorpay test-mode payment, push actions,
-   camera upload, host creation, moderation and offline checks.
-4. Resolve issues found by these checks and audit error/loading states.
+**Before an Android beta:**
+1. Reconnect the phone over USB and run the Maestro flows
+   (`auth`/`report`/`host`/`admin`) plus the device procedures in
+   `mobile/e2e/PUSH_TEST_CHECKLIST.md` (push → deep link → I'm Safe, badge
+   sync, host creates farm, admin moderates on device, offline
+   restart/airplane-mode check).
+2. Redeploy the backend from `feat/mobile-phase1-backend` to Vercel — the
+   live deployment is stale (404 on `/auth/refresh`, `/uploads/photos`,
+   `/devices`, `/jobs/status`; availability still expects `checkIn`/`checkOut`).
+3. On-device TalkBack + 200 % font-scale pass; resolve anything found.
 
-Before store release, Phase 6 still includes complete Hindi string extraction
-and safety vocabulary review, offline emergency information polish,
-performance measurements, accessibility testing, crash reporting, production
-signing, privacy/consent content, store assets, release automation and the
-Android/iOS device matrix. The current language picker and Hindi bundle do
-not constitute complete Hindi coverage across all screens.
+**Before store release:**
+- Sentry RN with source maps (needs a DSN), crash-free baseline.
+- Store assets: icons, per-class screenshots, EN+HI description, privacy
+  labels (camera/location/notifications with rationales), DPDP consent and
+  privacy-policy page hosted on web.
+- EAS production AAB/IPA with release signing, Play internal track +
+  TestFlight, release automation (`main` → tag → `eas submit`), OTA policy.
+- Device matrix: low-end Android + iOS; cold start/bundle re-measured there.
+- Optional native add: `expo-haptics` (requires another ~28 min rebuild).
 
-Planning estimate: 1–2 weeks for a solid Android beta and 2–3 weeks for store
-readiness, depending on integration findings and access to device/store
-credentials. These estimates are not a guarantee or a measured completion
+Planning estimate: 1–2 weeks to a solid Android beta (dominated by device
+testing and coordinating the backend redeploy) and 2–3 weeks to store
+readiness (dominated by store assets, privacy/legal content and EAS
+credentials). These estimates are not a guarantee or a measured completion
 percentage.
