@@ -9,7 +9,9 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import { colors, radius, spacing, typography, HIT_SIZE } from "../core/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import { colors, gradients, radius, spacing, typography, HIT_SIZE } from "../core/theme";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "md" | "lg" | "sm";
@@ -29,18 +31,33 @@ export interface ButtonProps {
   accessibilityLabel?: string;
 }
 
-const PALETTE: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: colors.brand[700], fg: colors.ink.white, border: colors.brand[700] },
-  secondary: { bg: colors.ink.white, fg: colors.brand[800], border: colors.brand[300] },
+const SOLID: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
+  primary: { bg: colors.brand[700], fg: colors.ink.white, border: colors.brand[800] },
+  secondary: { bg: colors.ink.white, fg: colors.brand[800], border: colors.ink[200] },
   ghost: { bg: "transparent", fg: colors.brand[700], border: "transparent" },
   danger: { bg: colors.danger, fg: colors.ink.white, border: colors.danger },
+};
+
+/** Primary and danger carry a diagonal gradient — the app's signature press. */
+const GRADIENTS: Partial<Record<ButtonVariant, readonly [string, string]>> = {
+  primary: gradients.primary as readonly [string, string],
+  danger: gradients.heat as readonly [string, string],
 };
 
 const SIZES: Record<ButtonSize, { height: number; px: number; variant: keyof typeof typography }> = {
   sm: { height: 36, px: spacing.md, variant: "captionStrong" },
   md: { height: HIT_SIZE, px: spacing.base, variant: "bodyStrong" },
-  lg: { height: 52, px: spacing.lg, variant: "bodyStrong" },
+  lg: { height: 54, px: spacing.lg, variant: "bodyStrong" },
 };
+
+/** Light tap feedback; never let a missing haptics bridge break a press. */
+function tap() {
+  try {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  } catch {
+    // Web / test environments have no haptics bridge.
+  }
+}
 
 export function Button({
   label,
@@ -56,9 +73,16 @@ export function Button({
   testID,
   accessibilityLabel,
 }: ButtonProps) {
-  const palette = PALETTE[variant];
+  const palette = SOLID[variant];
   const metrics = SIZES[size];
   const isDisabled = disabled || loading;
+  const gradient = GRADIENTS[variant];
+
+  const handlePress = () => {
+    if (isDisabled) return;
+    tap();
+    onPress?.();
+  };
 
   return (
     <Pressable
@@ -66,7 +90,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
-      onPress={isDisabled ? undefined : onPress}
+      onPress={handlePress}
       style={({ pressed }) => [
         styles.base,
         {
@@ -74,18 +98,36 @@ export function Button({
           paddingHorizontal: metrics.px,
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          opacity: isDisabled ? 0.55 : pressed ? 0.85 : 1,
+          opacity: isDisabled ? 0.55 : pressed ? 0.92 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
         },
         fullWidth && styles.fullWidth,
         style,
       ]}
     >
+      {gradient ? (
+        <LinearGradient
+          colors={[...gradient]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
+      ) : null}
       {loading ? (
         <ActivityIndicator size="small" color={palette.fg} />
       ) : (
         <View style={styles.content}>
           {icon}
-          <Text style={[styles.label, typography[metrics.variant], { color: palette.fg }, textStyle]}>
+          <Text
+            style={[
+              styles.label,
+              typography[metrics.variant],
+              { color: palette.fg },
+              textStyle,
+            ]}
+            numberOfLines={1}
+          >
             {label}
           </Text>
         </View>
@@ -96,11 +138,13 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
+  gradient: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   fullWidth: { alignSelf: "stretch", width: "100%" },
   content: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   label: { textAlign: "center" },

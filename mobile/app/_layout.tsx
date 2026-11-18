@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
@@ -25,7 +25,15 @@ import { notificationService, warningService } from "@/features/alerts/service";
 import { ToastProvider, useToast } from "@/ui/Toast";
 import { ErrorBoundary } from "@/ui/ErrorBoundary";
 import { OfflineBanner } from "@/ui/OfflineBanner";
-import { colors } from "@/core/theme";
+import { colors, fonts } from "@/core/theme";
+import { GUEST_MODE } from "@/core/guest-mode";
+import { useFonts, Fraunces_600SemiBold, Fraunces_700Bold, Fraunces_900Black } from "@expo-google-fonts/fraunces";
+import {
+  Outfit_400Regular,
+  Outfit_500Medium,
+  Outfit_600SemiBold,
+  Outfit_700Bold,
+} from "@expo-google-fonts/outfit";
 
 /** Routes that require a signed-in user. */
 const PROTECTED = ["/trips", "/profile", "/alerts", "/host", "/admin", "/settings"];
@@ -46,12 +54,29 @@ export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
   const segments = useSegments();
   const router = useRouter();
-  const guardRan = useRef(false);
+
+  // Fraunces + Outfit gate the first paint so headings never flash in the
+  // system font. A failed load still renders the app (fallback fonts).
+  const [fontsLoaded, fontError] = useFonts({
+    Fraunces_600SemiBold,
+    Fraunces_700Bold,
+    Fraunces_900Black,
+    Outfit_400Regular,
+    Outfit_500Medium,
+    Outfit_600SemiBold,
+    Outfit_700Bold,
+  });
 
   // Wire the API client to the store once, then hydrate the session.
   useEffect(() => {
     wireApiToAuth();
-    void hydrate();
+    if (GUEST_MODE) {
+      void useAuthStore.getState().clear().then(() => {
+        useAuthStore.setState({ hydrated: true });
+      });
+    } else {
+      void hydrate();
+    }
   }, [hydrate]);
 
   // Pull the profile on cold start so the tab bar shows the right role.
@@ -63,8 +88,7 @@ export default function RootLayout() {
 
   // Auth guard — runs once per session change, after hydration.
   useEffect(() => {
-    if (!hydrated || guardRan.current) return;
-    guardRan.current = true;
+    if (!hydrated || GUEST_MODE) return;
 
     const first = segments[0] ?? "";
     const isAuthRoute = AUTH_ROUTES.includes(`/${segments.join("/")}`);
@@ -80,7 +104,7 @@ export default function RootLayout() {
 
   // When the user signs out mid-session, bounce them to login.
   useEffect(() => {
-    if (!hydrated || accessToken) return;
+    if (!hydrated || accessToken || GUEST_MODE) return;
     const first = segments[0] ?? "";
     if (PROTECTED.includes(`/${first}`)) {
       router.replace("/auth/login");
@@ -93,6 +117,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (!hydrated) return;
     const path = `/${segments.join("/")}`;
+    if (GUEST_MODE) {
+      if (segments[0] === "auth" || path.startsWith("/settings/profile") || path.startsWith("/settings/security") || !roleAllows("guest", path)) {
+        router.replace("/");
+      }
+      return;
+    }
     if (roleAllows(role, path)) return;
     if (!accessToken) {
       router.replace(`/auth/login?redirect=${encodeURIComponent(path)}` as any);
@@ -100,6 +130,8 @@ export default function RootLayout() {
       router.replace("/");
     }
   }, [hydrated, accessToken, role, segments, router]);
+
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -113,7 +145,7 @@ export default function RootLayout() {
               <Stack
                 screenOptions={{
                   headerStyle: { backgroundColor: colors.ink.white },
-                  headerTitleStyle: { color: colors.ink[900] },
+                  headerTitleStyle: { color: colors.ink[900], fontFamily: fonts.serif, fontSize: 19 },
                   headerTintColor: colors.brand[700],
                   contentStyle: { backgroundColor: colors.ink[50] },
                 }}
@@ -188,7 +220,7 @@ function PushBridge() {
       if (!route) return;
       const state = useAuthStore.getState();
       const needsAuth = PROTECTED.some((p) => route.startsWith(p));
-      if (needsAuth && !state.accessToken) {
+      if (needsAuth && !state.accessToken && !GUEST_MODE) {
         router.replace(`/auth/login?redirect=${encodeURIComponent(route)}` as any);
         return;
       }

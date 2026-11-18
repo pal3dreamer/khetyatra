@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,8 @@ import { authService } from "@/core/auth-service";
 import { useAuthStore } from "@/core/auth-store";
 import { Button, Card, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { colors, spacing, typography } from "@/core/theme";
+import { colors, fonts, gradients, spacing, typography } from "@/core/theme";
+import { GUEST_MODE } from "@/core/guest-mode";
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -16,6 +18,11 @@ export default function ProfileScreen() {
   const toast = useToast();
   const user = useAuthStore((s) => s.user);
   const role = user?.user_type ?? "guest";
+
+  const displayName = user
+    ? `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.email
+    : t("profile.guest");
+  const monogram = (displayName ?? "").trim().charAt(0).toUpperCase() || "K";
 
   const onSignOut = async () => {
     await authService.logout();
@@ -26,38 +33,48 @@ export default function ProfileScreen() {
   return (
     <Screen title={t("profile.title")}>
       <Card>
-        <Text style={[styles.name, typography.title]}>
-          {user ? `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || user.email : t("profile.guest")}
-        </Text>
-        <Text style={[styles.email, typography.body]}>{user?.email}</Text>
-        <View style={styles.badgeRow}>
-          <Text style={[styles.role, typography.captionStrong]}>
-            {t(`profile.role.${role}`, { defaultValue: role })}
-          </Text>
-          {user?.is_verified ? (
-            <Text style={[styles.verified, typography.captionStrong]}>{t("profile.verified")}</Text>
-          ) : (
-            <Text style={[styles.unverified, typography.captionStrong]}>
-              {t("profile.emailNotVerified")}
-            </Text>
-          )}
+        <View style={styles.identity}>
+          <LinearGradient
+            colors={[...gradients.hero]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.avatar}
+          >
+            <Text style={styles.avatarLetter}>{monogram}</Text>
+          </LinearGradient>
+          <View style={styles.identityText}>
+            <Text style={[styles.name, typography.title]}>{displayName}</Text>
+            <Text style={[styles.email, typography.body]}>{user?.email}</Text>
+            <View style={styles.badgeRow}>
+              <Text style={[styles.role, typography.captionStrong]}>
+                {t(`profile.role.${role}`, { defaultValue: role })}
+              </Text>
+              {user?.is_verified ? (
+                <Text style={[styles.verified, typography.captionStrong]}>{t("profile.verified")}</Text>
+              ) : !GUEST_MODE ? (
+                <Text style={[styles.unverified, typography.captionStrong]}>
+                  {t("profile.emailNotVerified")}
+                </Text>
+              ) : null}
+            </View>
+          </View>
         </View>
       </Card>
 
       <Card>
         <Text style={[styles.settingsTitle, typography.captionStrong]}>{t("settings.title")}</Text>
-        <SettingsRow
+        {!GUEST_MODE ? <SettingsRow
           label={t("settings.profile")}
           hint={t("settings.profileHint")}
           onPress={() => router.push("/settings/profile")}
           testID="settings-profile"
-        />
-        <SettingsRow
+        /> : null}
+        {!GUEST_MODE ? <SettingsRow
           label={t("settings.security")}
           hint={t("settings.securityHint")}
           onPress={() => router.push("/settings/security")}
           testID="settings-security"
-        />
+        /> : null}
         <SettingsRow
           label={t("settings.language")}
           hint={`${t("settings.languageHint")} · ${i18n.language === "hi" ? "हिन्दी" : "English"}`}
@@ -66,7 +83,7 @@ export default function ProfileScreen() {
         />
       </Card>
 
-      <Button label={t("profile.signOut")} variant="secondary" onPress={onSignOut} fullWidth />
+      {!GUEST_MODE ? <Button label={t("profile.signOut")} variant="secondary" onPress={onSignOut} fullWidth /> : null}
     </Screen>
   );
 }
@@ -101,6 +118,18 @@ function SettingsRow({
 }
 
 const styles = StyleSheet.create({
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.base },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: colors.brand[100],
+  },
+  avatarLetter: { fontFamily: fonts.serifBlack, fontSize: 28, color: colors.ink.white, lineHeight: 32 },
+  identityText: { flex: 1, gap: spacing.xxs },
   settingsTitle: { color: colors.ink[500], textTransform: "uppercase" },
   settingsRow: {
     flexDirection: "row",
@@ -116,8 +145,8 @@ const styles = StyleSheet.create({
   settingsLabel: { color: colors.ink[900] },
   settingsHint: { color: colors.ink[500], ...typography.caption },
   name: { color: colors.ink[900] },
-  email: { color: colors.ink[500], marginTop: spacing.xxs },
-  badgeRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  email: { color: colors.ink[500] },
+  badgeRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs, flexWrap: "wrap" },
   role: {
     color: colors.brand[800],
     backgroundColor: colors.brand[50],

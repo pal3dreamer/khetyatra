@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -7,11 +8,19 @@ import { useTranslation } from "react-i18next";
 import { warningService } from "@/features/alerts/service";
 import { Button, Card, Chip, EmptyState, Screen, Skeleton } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { colors, spacing, typography } from "@/core/theme";
+import { colors, fonts, radius, spacing, typography } from "@/core/theme";
 import { humanError } from "@/core/errors";
 
 /** Severity/status words come back from the server — map them at the display site only. */
 const levelKey = (level: string) => `alerts.level.${level.toLowerCase()}`;
+
+/** Severity → hero tone: heat for critical, marigold for the rest. */
+const SEVERITY_TONE: Record<string, { bg: string; fg: string; glyph: string; gradient: readonly [string, string] }> = {
+  Critical: { bg: colors.risk.redBg, fg: colors.risk.red, glyph: "✕", gradient: ["#C62F24", "#7E1A12"] },
+  High: { bg: colors.risk.orangeBg, fg: colors.accent.chili, glyph: "✕", gradient: ["#E8722C", "#C62F24"] },
+  Medium: { bg: colors.risk.yellowBg, fg: colors.risk.yellow, glyph: "◆", gradient: ["#E8890C", "#C26A00"] },
+  Low: { bg: colors.risk.greenBg, fg: colors.risk.green, glyph: "●", gradient: ["#248A5B", "#0E4730"] },
+};
 
 /**
  * Warning detail.
@@ -87,18 +96,30 @@ export default function WarningDetailScreen() {
     );
   }
 
+  const tone = SEVERITY_TONE[warning.severity] ?? SEVERITY_TONE.Low;
+
   return (
     <Screen title={warning.title} subtitle={warning.farmName ?? t("offline.areaWide")}>
-      <View style={styles.headerRow}>
-        <Chip
-          label={t(levelKey(warning.severity), { defaultValue: warning.severity })}
-          tone={warning.severity === "Critical" || warning.severity === "High" ? "danger" : "warning"}
-        />
-        <Chip
-          label={t(`alerts.status.${warning.status.toLowerCase()}`, { defaultValue: warning.status })}
-          tone="brand"
-        />
-      </View>
+      <LinearGradient
+        colors={[...tone.gradient]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.hero}
+      >
+        <View style={styles.heroGlyphWrap}>
+          <Text style={styles.heroGlyph}>{tone.glyph}</Text>
+        </View>
+        <View style={styles.headerRow}>
+          <Chip
+            label={t(levelKey(warning.severity), { defaultValue: warning.severity })}
+            tone={warning.severity === "Critical" || warning.severity === "High" ? "danger" : "warning"}
+          />
+          <Chip
+            label={t(`alerts.status.${warning.status.toLowerCase()}`, { defaultValue: warning.status })}
+            tone="brand"
+          />
+        </View>
+      </LinearGradient>
 
       <Card>
         <Text style={[styles.body, typography.body]}>{warning.description}</Text>
@@ -147,11 +168,34 @@ export default function WarningDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
+  hero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.base,
+    borderRadius: radius.xl,
+    padding: spacing.base,
+  },
+  heroGlyphWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroGlyph: { fontSize: 26, lineHeight: 30, color: colors.ink[900], fontFamily: fonts.serifBlack },
+  headerRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap", flex: 1 },
   body: { color: colors.ink[700] },
   sectionTitle: { color: colors.ink[900], marginBottom: spacing.sm },
-  detailRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.xs },
+  detailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.ink[100],
+    gap: spacing.md,
+  },
   detailLabel: { color: colors.ink[500] },
-  detailValue: { color: colors.ink[900] },
+  detailValue: { color: colors.ink[900], flexShrink: 1, textAlign: "right" },
   footnote: { color: colors.ink[500], textAlign: "center" },
 });

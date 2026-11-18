@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, radius, spacing, typography } from "../core/theme";
+import { colors, fonts, radius, spacing, typography } from "../core/theme";
 
 export interface ChipProps {
   label: string;
@@ -18,11 +18,12 @@ const TONES = {
   danger: { fg: colors.danger, bg: colors.dangerBg, border: colors.dangerBg },
 } as const;
 
+/** Segmented-pill filter chips: solid brand when selected, warm bone at rest. */
 export function Chip({ label, selected = false, onPress, tone = "neutral", style, testID }: ChipProps) {
   const palette = TONES[tone];
   const background = selected ? colors.brand[700] : palette.bg;
   const foreground = selected ? colors.ink.white : palette.fg;
-  const border = selected ? colors.brand[700] : palette.border;
+  const border = selected ? colors.brand[800] : palette.border;
 
   const content = (
     <View
@@ -45,6 +46,10 @@ export function Chip({ label, selected = false, onPress, tone = "neutral", style
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      style={({ pressed }) => ({
+        transform: [{ scale: pressed ? 0.95 : 1 }],
+        opacity: pressed ? 0.9 : 1,
+      })}
     >
       {content}
     </Pressable>
@@ -53,13 +58,13 @@ export function Chip({ label, selected = false, onPress, tone = "neutral", style
 
 const styles = StyleSheet.create({
   chip: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: radius.pill,
-    paddingVertical: spacing.xs,
+    paddingVertical: 6,
     paddingHorizontal: spacing.md,
     alignSelf: "flex-start",
   },
-  label: { ...typography.caption },
+  label: { fontFamily: fonts.sansMedium, fontSize: 13, lineHeight: 17 },
 });
 
 export default Chip;

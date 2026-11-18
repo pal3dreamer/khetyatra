@@ -224,7 +224,15 @@ const styles = StyleSheet.create({
   searchButton: { marginBottom: 0 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" },
   locating: { color: colors.ink[500], ...typography.caption },
-  dateRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm },
-  dateLabel: { color: colors.ink[500], ...typography.caption },
-  list: { padding: spacing.base, gap: spacing.md },
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.ink[200],
+    paddingTop: spacing.base,
+  },
+  dateLabel: { color: colors.brand[700], ...typography.overline, marginRight: spacing.xs },
+  list: { gap: spacing.lg, paddingBottom: spacing.xxl },
 });

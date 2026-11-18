@@ -16,6 +16,14 @@ import { humanError } from "@/core/errors";
 const SEVERITIES = ["Low", "Medium", "High", "Critical"] as const;
 const PAGE_SIZE = 20;
 
+/** The severity rail down the left edge — colour echoes the severity chip. */
+const SEVERITY_RAIL: Record<string, string> = {
+  Critical: colors.risk.red,
+  High: colors.accent.chili,
+  Medium: colors.accent.saffron,
+  Low: colors.brand[500],
+};
+
 /** Severity chips and the safety query share one word bank (low … critical). */
 const levelKey = (level: string) => `alerts.level.${level.toLowerCase()}`;
 
@@ -180,7 +188,13 @@ export default function AlertsScreen() {
           )
         }
         renderItem={({ item }) => (
-          <Card onPress={() => router.push(`/alerts/warning/${encodeURIComponent(item.id)}`)}>
+          <Card
+            onPress={() => router.push(`/alerts/warning/${encodeURIComponent(item.id)}`)}
+            style={[
+              styles.rail,
+              { borderLeftColor: SEVERITY_RAIL[item.severity] ?? colors.ink[200] },
+            ]}
+          >
             <View style={styles.headRow}>
               <Text style={[styles.title, typography.heading]} numberOfLines={2}>
                 {item.title}
@@ -218,7 +232,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   safetyCard: { backgroundColor: colors.brand[50], borderColor: colors.brand[200] },
   safetyTitle: { color: colors.ink[900], marginBottom: spacing.xs },
-  list: { padding: spacing.base, gap: spacing.md },
+  list: { gap: spacing.lg, paddingBottom: spacing.xxl },
+  rail: { borderLeftWidth: 6, paddingLeft: spacing.md },
   headRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
   title: { color: colors.ink[900], flex: 1 },
   description: { color: colors.ink[700], marginTop: spacing.xs },

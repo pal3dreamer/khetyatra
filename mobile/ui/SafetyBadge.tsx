@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     alignSelf: "flex-start",
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: radius.pill,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,

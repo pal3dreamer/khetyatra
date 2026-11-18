@@ -1,58 +1,90 @@
 /**
- * The app's design tokens.
+ * The app's design tokens — "Sunlit Fields".
  *
- * One source of truth for colour, spacing, radius and type so the mobile app
- * looks like the same product as the web app — and so a "brand green" change
- * happens in one file. Every token here has a matching value in the web
- * app's Tailwind theme (frontend/src/app/globals.css).
+ * A warm, editorial agrarian identity: limewashed-paper canvas, deep
+ * botanical greens, marigold accents, and Fraunces (display serif) over
+ * Outfit (geometric sans). One source of truth for colour, spacing, radius
+ * and type so a token change reskins the whole app.
  */
 
+/** Font families loaded in app/_layout.tsx (see fonts map for the weights). */
+export const fonts = {
+  /** Display serif — headings, prices, numbers that matter. */
+  serif: "Fraunces_700Bold",
+  serifBlack: "Fraunces_900Black",
+  serifSemi: "Fraunces_600SemiBold",
+  /** Geometric sans — body, labels, captions. */
+  sans: "Outfit_400Regular",
+  sansMedium: "Outfit_500Medium",
+  sansSemi: "Outfit_600SemiBold",
+  sansBold: "Outfit_700Bold",
+} as const;
+
 export const colors = {
-  // Brand — a deep agronomy green, the same family as the web header.
+  // Brand — deep botanical greens, darker and richer than the web header.
   brand: {
-    50: "#ECFDF3",
-    100: "#D1FADF",
-    200: "#A6F4C5",
-    300: "#6CE9A6",
-    400: "#32D583",
-    500: "#12B76A",
-    600: "#039855",
-    700: "#027A48",
-    800: "#05603A",
-    900: "#0F5132",
+    50: "#ECF6EF",
+    100: "#D4EBDD",
+    200: "#A9D8BC",
+    300: "#74BF97",
+    400: "#43A475",
+    500: "#248A5B",
+    600: "#18714A",
+    700: "#125A3B",
+    800: "#0E4730",
+    900: "#0A3524",
   },
-  // Neutrals
+  // Warm neutrals — the canvas is limewashed paper, never cold gray.
   ink: {
-    900: "#0C111D",
-    700: "#344054",
-    500: "#667085",
-    300: "#D0D5DD",
-    200: "#E4E7EC",
-    100: "#F2F4F7",
-    50: "#F9FAFB",
+    900: "#191B15",
+    700: "#3F4439",
+    500: "#71766A",
+    300: "#D6D0C0",
+    200: "#E7E0CF",
+    100: "#F1EBDD",
+    50: "#FAF6EC",
     white: "#FFFFFF",
+  },
+  // Accents — marigold fields and chili heat.
+  accent: {
+    marigold: "#F2A93B",
+    saffron: "#E8890C",
+    chili: "#D6482B",
+    sky: "#2E7DD1",
   },
   // Risk levels — D14: colour is never the only signal, always paired with a word.
   risk: {
-    green: "#039855",
-    greenBg: "#ECFDF3",
-    yellow: "#DC6803",
-    yellowBg: "#FFFAEB",
-    orange: "#E04F16",
-    orangeBg: "#FFF4ED",
-    red: "#D92D20",
-    redBg: "#FEF3F2",
+    green: "#18714A",
+    greenBg: "#E7F4EB",
+    yellow: "#C26A00",
+    yellowBg: "#FCF3DF",
+    orange: "#D9541F",
+    orangeBg: "#FCEDE2",
+    red: "#C62F24",
+    redBg: "#FBEAE7",
   },
   // Semantic
-  danger: "#D92D20",
-  dangerBg: "#FEF3F2",
-  warning: "#DC6803",
-  warningBg: "#FFFAEB",
-  success: "#039855",
-  successBg: "#ECFDF3",
-  info: "#1570EF",
-  infoBg: "#EFF8FF",
-  overlay: "rgba(12, 17, 29, 0.55)",
+  danger: "#C62F24",
+  dangerBg: "#FBEAE7",
+  warning: "#C26A00",
+  warningBg: "#FCF3DF",
+  success: "#18714A",
+  successBg: "#E7F4EB",
+  info: "#1F6FD0",
+  infoBg: "#E9F1FC",
+  overlay: "rgba(16, 20, 14, 0.58)",
+} as const;
+
+/** Signature gradients — heroes, primary buttons, monogram fallbacks. */
+export const gradients = {
+  /** Primary buttons and floating actions. */
+  primary: ["#22915E", "#0E4A31"] as const,
+  /** Dark heroes: warning detail, image fallbacks, avatars. */
+  hero: ["#155E3B", "#0A3524"] as const,
+  /** Warm heat — critical severity moments. */
+  heat: ["#E8722C", "#C62F24"] as const,
+  /** Image scrim: transparent → deep shade for text over photos. */
+  scrim: ["rgba(10, 20, 14, 0)", "rgba(10, 20, 14, 0.78)"] as const,
 } as const;
 
 export const spacing = {
@@ -68,43 +100,63 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 20,
+  sm: 8,
+  md: 14,
+  lg: 20,
+  xl: 26,
+  xxl: 34,
   pill: 999,
 } as const;
 
+/**
+ * Type scale. Headings are Fraunces (warm, editorial); everything read as
+ * prose or UI chrome is Outfit. Weight lives in the family name, so no
+ * `fontWeight` — RN cannot resolve weights for @expo-google-fonts families.
+ */
 export const typography = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: "700" as const },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: "700" as const },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: "600" as const },
-  body: { fontSize: 15, lineHeight: 22, fontWeight: "400" as const },
-  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: "600" as const },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" as const },
-  captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: "600" as const },
-  overline: { fontSize: 11, lineHeight: 14, fontWeight: "700" as const, letterSpacing: 0.8 },
+  display: { fontSize: 32, lineHeight: 38, fontFamily: fonts.serif },
+  title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.serif },
+  heading: { fontSize: 19, lineHeight: 25, fontFamily: fonts.serif },
+  body: { fontSize: 15, lineHeight: 23, fontFamily: fonts.sans },
+  bodyStrong: { fontSize: 15, lineHeight: 23, fontFamily: fonts.sansSemi },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fonts.sans },
+  captionStrong: { fontSize: 13, lineHeight: 18, fontFamily: fonts.sansSemi },
+  overline: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontFamily: fonts.sansBold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase" as const,
+  },
 } as const;
 
 export const elevation = {
   card: {
-    shadowColor: colors.ink[900],
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    shadowColor: "#2A2416",
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   raised: {
-    shadowColor: colors.ink[900],
+    shadowColor: "#2A2416",
+    shadowOpacity: 0.16,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  /** Bars that float above content (tab bar, sticky footers). */
+  float: {
+    shadowColor: "#2A2416",
     shadowOpacity: 0.12,
     shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 16,
   },
 } as const;
 
 /** Minimum touch target — 44pt is the iOS HIG / Material minimum. */
 export const HIT_SIZE = 44;
 
-export const theme = { colors, spacing, radius, typography, elevation, HIT_SIZE };
+export const theme = { colors, spacing, radius, typography, elevation, fonts, gradients, HIT_SIZE };
 export type Theme = typeof theme;

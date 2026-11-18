@@ -78,14 +78,16 @@ export function HoldCountdown({ expiresAt, onExpired, testID }: HoldCountdownPro
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.brand[50],
-    borderRadius: radius.md,
+    backgroundColor: colors.ink.white,
+    borderWidth: 1.5,
+    borderColor: colors.brand[200],
+    borderRadius: radius.lg,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.base,
     alignItems: "center",
     gap: 2,
   },
-  containerUrgent: { backgroundColor: colors.dangerBg },
+  containerUrgent: { backgroundColor: colors.dangerBg, borderColor: colors.danger },
   label: { color: colors.ink[700] },
   time: { color: colors.brand[800] },
   timeUrgent: { color: colors.danger },

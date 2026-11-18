@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,7 @@ import { farmService } from "@/features/farms/service";
 import { RiskCard } from "@/features/farms/components/RiskCard";
 import { Button, Card, Chip, EmptyState, Screen, Skeleton } from "@/ui";
 import { useToast } from "@/ui/Toast";
-import { colors, radius, spacing, typography } from "@/core/theme";
+import { colors, elevation, fonts, gradients, radius, spacing, typography } from "@/core/theme";
 import { formatINR, todayISO } from "@khetyatra/shared";
 import { humanError } from "@/core/errors";
 
@@ -84,7 +85,16 @@ export default function FarmDetailScreen() {
           {farm.images?.[0] ? (
             <Image source={{ uri: farm.images[0] }} style={styles.image} accessibilityIgnoresInvertColors />
           ) : (
-            <View style={[styles.image, styles.imagePlaceholder]} />
+            <LinearGradient
+              colors={[...gradients.hero]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.image, styles.imagePlaceholder]}
+            >
+              <Text style={styles.monogram}>
+                {(farm.name ?? "").trim().charAt(0).toUpperCase() || "K"}
+              </Text>
+            </LinearGradient>
           )}
         </View>
 
@@ -195,10 +205,11 @@ export default function FarmDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.base, gap: spacing.base, paddingBottom: spacing.xxl },
-  gallery: { borderRadius: radius.lg, overflow: "hidden" },
+  content: { paddingHorizontal: 0, paddingTop: spacing.xs, gap: spacing.base, paddingBottom: spacing.xxl },
+  gallery: { borderRadius: radius.xl, overflow: "hidden", ...elevation.card },
   image: { width: "100%", height: 220, backgroundColor: colors.ink[100] },
-  imagePlaceholder: { backgroundColor: colors.ink[100] },
+  imagePlaceholder: { alignItems: "center", justifyContent: "center" },
+  monogram: { fontFamily: fonts.serifBlack, fontSize: 72, color: "rgba(255,255,255,0.22)", lineHeight: 80 },
   headerBlock: { gap: spacing.xxs },
   name: { color: colors.ink[900] },
   location: { color: colors.ink[500] },
@@ -209,7 +220,10 @@ const styles = StyleSheet.create({
   pills: { gap: spacing.sm, paddingVertical: spacing.xs },
   safetyBar: {
     backgroundColor: colors.risk.orangeBg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.risk.orange,
+    borderLeftWidth: 6,
     padding: spacing.md,
   },
   safetyBarText: { color: colors.risk.orange },

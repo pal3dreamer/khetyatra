@@ -24,8 +24,9 @@ export interface ScreenProps {
 }
 
 /**
- * The page frame: safe-area insets, a consistent header, and a content area
- * that never sits under the notch or the home indicator.
+ * The page frame: safe-area insets, an oversized Fraunces header with the
+ * signature marigold rule, and a content area that never sits under the
+ * notch or the home indicator.
  */
 export function Screen({
   children,
@@ -41,6 +42,7 @@ export function Screen({
   const header = title ? (
     <View style={styles.header}>
       <View style={styles.headerText}>
+        <View style={styles.rule} />
         <Text style={[styles.title, typography.display]} accessibilityRole="header">
           {title}
         </Text>
@@ -85,9 +87,16 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   headerText: { flex: 1 },
+  rule: {
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.accent.marigold,
+    marginBottom: spacing.sm,
+  },
   title: { color: colors.ink[900] },
   subtitle: { color: colors.ink[500], marginTop: spacing.xxs },
-  content: { paddingHorizontal: spacing.base, paddingBottom: spacing.xxl, gap: spacing.base },
+  content: { paddingHorizontal: spacing.base, paddingBottom: spacing.xxxl, gap: spacing.base },
   footer: {
     padding: spacing.base,
     borderTopWidth: 1,

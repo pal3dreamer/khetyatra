@@ -20,7 +20,10 @@ export function Card({ children, onPress, style, padded = true, testID }: CardPr
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.995 : 1 }] })}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.94 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      })}
     >
       {content}
     </Pressable>
@@ -35,14 +38,14 @@ export function CardBody({ children, style }: { children: React.ReactNode; style
   return <Text style={[styles.body, typography.body, style]}>{children}</Text>;
 }
 
-export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
+export function Divider({ style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.divider, style]} />;
 }
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.ink.white,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.ink[200],
     ...elevation.card,

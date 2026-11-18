@@ -13,7 +13,11 @@ export interface EmptyStateProps {
   testID?: string;
 }
 
-/** Shown when a list has nothing in it — never a blank screen. */
+/**
+ * Shown when a list has nothing in it — never a blank screen.
+ * Without a caller-supplied icon it falls back to a leaf medallion so the
+ * empty state still reads as designed.
+ */
 export function EmptyState({
   title,
   message,
@@ -25,7 +29,9 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={[styles.container, style]} testID={testID}>
-      {icon ? <View style={styles.icon}>{icon}</View> : null}
+      <View style={styles.blob}>
+        {icon ?? <Text style={styles.blobGlyph}>✦</Text>}
+      </View>
       <Text style={[styles.title, typography.heading]}>{title}</Text>
       {message ? <Text style={[styles.message, typography.body]}>{message}</Text> : null}
       {actionLabel && onAction ? (
@@ -43,7 +49,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     gap: spacing.sm,
   },
-  icon: { marginBottom: spacing.xs },
+  blob: {
+    width: 76,
+    height: 76,
+    borderRadius: 999,
+    backgroundColor: colors.brand[100],
+    borderWidth: 6,
+    borderColor: colors.ink.white,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+  },
+  blobGlyph: { fontSize: 30, color: colors.brand[700], lineHeight: 34 },
   title: { color: colors.ink[900], textAlign: "center" },
   message: { color: colors.ink[500], textAlign: "center" },
   action: { marginTop: spacing.md },

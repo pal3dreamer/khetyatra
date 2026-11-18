@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { SafetyBadge } from "@/ui/SafetyBadge";
 import { Button } from "@/ui/Button";
-import { colors, radius, spacing, typography } from "@/core/theme";
+import { colors, elevation, radius, spacing, typography } from "@/core/theme";
 import "@/core/i18n";
 import {
   CONFIDENCE_LABELS,
@@ -193,11 +193,12 @@ export function RiskCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.ink.white,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.ink[200],
     padding: spacing.base,
     gap: spacing.sm,
+    ...elevation.card,
   },
   header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   headerText: { flex: 1 },
@@ -221,14 +222,16 @@ const styles = StyleSheet.create({
   },
   hazardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   hazardName: { color: colors.ink[900], ...typography.bodyStrong, flex: 1 },
-  hazardMissing: { color: colors.ink[300] },
+  hazardMissing: { color: colors.ink[500] },
   hazardLevelName: { color: colors.ink[500] },
   reason: { color: colors.ink[700] },
   sources: { gap: 2 },
   source: { color: colors.ink[500] },
   disclaimer: {
     backgroundColor: colors.ink[50],
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.ink[200],
     padding: spacing.md,
     marginTop: spacing.xs,
   },
