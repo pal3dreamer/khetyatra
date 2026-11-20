@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Pressable, useColorScheme, Animated, Easing } from "react-native";
-import { theme } from "../core/theme-v3";
+import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
 import { Text } from "./Text";
 
 /**

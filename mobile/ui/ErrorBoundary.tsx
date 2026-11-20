@@ -1,7 +1,6 @@
 import React from "react";
-import { View, ViewStyle, useColorScheme } from "react-native";
-import { theme } from "../core/theme-v3";
-import { Text } from "./Text";
+import { View, useColorScheme, Pressable, Text as RNText } from "react-native";
+import { colors, spacing, typography } from "../core/theme";
 
 /**
  * ErrorBoundary — Catches rendering errors gracefully
@@ -51,18 +50,15 @@ function ErrorFallback({
   error: Error;
   retry: () => void;
 }) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
-
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: colors.bg,
+        backgroundColor: colors.ink[50],
         justifyContent: "center",
         alignItems: "center",
-        padding: theme.spacing.base,
-        gap: theme.spacing.lg,
+        padding: spacing.base,
+        gap: spacing.lg,
       }}
       accessible={true}
       accessibilityRole="alert"
@@ -73,45 +69,46 @@ function ErrorFallback({
           width: 80,
           height: 80,
           borderRadius: 40,
-          backgroundColor: colors.error,
+          backgroundColor: colors.danger,
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <Text variant="heading1" color="#FFFFFF">
-          ⚠️
-        </Text>
+        <RNText style={{ fontSize: 40 }}>⚠️</RNText>
       </View>
 
-      <Text variant="heading2" color={colors.text} style={{ textAlign: "center" }}>
+      <RNText
+        style={[typography.heading, { color: colors.ink[900], textAlign: "center" }]}
+      >
         Something went wrong
-      </Text>
+      </RNText>
 
-      <Text
-        variant="bodySmall"
-        color={colors.textSecondary}
-        style={{ textAlign: "center" }}
+      <RNText
+        style={[
+          typography.bodySmall,
+          { color: colors.ink[500], textAlign: "center" },
+        ]}
       >
         {error.message}
-      </Text>
+      </RNText>
 
       <Pressable
         onPress={retry}
         style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.md,
-          backgroundColor: colors.brandGreen,
-          borderRadius: theme.radius.md,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.md,
+          backgroundColor: colors.brand[600],
+          borderRadius: 14,
         }}
       >
-        <Text variant="label" color="#FFFFFF">
+        <RNText
+          style={[typography.bodyStrong, { color: colors.ink.white }]}
+        >
           Try again
-        </Text>
+        </RNText>
       </Pressable>
     </View>
   );
 }
-
-import { Pressable } from "react-native";
 
 export default ErrorBoundary;

@@ -1,7 +1,7 @@
 import React from "react";
 import { View, useColorScheme } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { theme } from "../core/theme-v3";
+import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
 import { Text } from "./Text";
 
 /**

@@ -7,7 +7,7 @@ import {
   Pressable,
   PressableProps,
 } from "react-native";
-import { theme } from "../core/theme-v3";
+import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
 
 /**
  * Card Component — Liquid Glass aesthetic

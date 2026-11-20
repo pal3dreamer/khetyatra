@@ -10,7 +10,7 @@ import {
   Text as RNText,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { theme } from "../core/theme-v3";
+import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
 
 /**
  * Screen Component — Standard layout wrapper
