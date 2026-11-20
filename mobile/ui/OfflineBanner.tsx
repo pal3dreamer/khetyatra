@@ -1,47 +1,36 @@
-import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import NetInfo from "@react-native-community/netinfo";
-import { useTranslation } from "react-i18next";
-import { colors, spacing, typography } from "../core/theme";
+import React from "react";
+import { View, useColorScheme } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { theme } from "../core/theme-v3";
+import { Text } from "./Text";
 
 /**
- * Offline banner.
- *
- * The app is offline-tolerant (queries are cached and persisted), so the
- * banner informs rather than blocks — a stale price or risk card is still
- * better than an empty screen, but the user must know it may be out of date.
+ * OfflineBanner — Sticky notification when offline
  */
+
 export function OfflineBanner() {
-  const { t } = useTranslation();
-  const [offline, setOffline] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener((state) => {
-      setOffline(state.isConnected === false);
-    });
-    return unsubscribe;
-  }, []);
-
-  if (!offline) return null;
+  const isDark = useColorScheme() === "dark";
+  const colors = isDark ? theme.colors.dark : theme.colors.light;
 
   return (
-    <View style={styles.banner} accessibilityLiveRegion="polite">
-      <Text style={[styles.text, typography.captionStrong]}>
-        {t("offline.banner")}
+    <View
+      style={{
+        backgroundColor: colors.warning,
+        padding: theme.spacing.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.spacing.sm,
+      }}
+      accessible={true}
+      accessibilityRole="status"
+      accessibilityLabel="You are currently offline"
+    >
+      <Ionicons name="wifi-off" size={18} color="#FFFFFF" />
+      <Text variant="label" color="#FFFFFF">
+        You're offline. Changes will sync when online.
       </Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: colors.warningBg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.warning,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.base,
-  },
-  text: { color: colors.warning, textAlign: "center" },
-});
 
 export default OfflineBanner;

@@ -1,63 +1,117 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "../core/theme";
-import i18n from "../core/i18n";
-import { Button } from "./Button";
-
-interface Props {
-  children?: React.ReactNode;
-  reset: () => void;
-}
+import { View, ViewStyle, useColorScheme } from "react-native";
+import { theme } from "../core/theme-v3";
+import { Text } from "./Text";
 
 /**
- * Last-resort boundary. A render crash must not show a white screen with no
- * way out — the user gets an explanation and a retry.
+ * ErrorBoundary — Catches rendering errors gracefully
  */
-export class ErrorBoundary extends React.Component<Props> {
-  static getDerivedStateFromError(error: Error) {
-    return { error };
+
+interface ErrorBoundaryState {
+  error: Error | null;
+  errorInfo: { componentStack: string } | null;
+}
+
+export class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { error: null, errorInfo: null };
   }
 
-  state: { error: Error | null } = { error: null };
-
-  componentDidCatch(error: Error, info: any) {
-    // Never log tokens — only the error and the component stack.
-    console.error("[ErrorBoundary]", error.message, info?.componentStack);
+  componentDidCatch(error: Error, errorInfo: { componentStack: string }) {
+    this.setState({ error, errorInfo });
+    console.error("ErrorBoundary caught:", error, errorInfo);
   }
 
   render() {
-    const { error } = this.state;
-    if (!error) return this.props.children;
+    if (this.state.error) {
+      return (
+        <ErrorFallback
+          error={this.state.error}
+          retry={() => this.setState({ error: null, errorInfo: null })}
+        />
+      );
+    }
 
-    return (
-      <View style={styles.container}>
-        <Text style={[styles.title, typography.title]}>{i18n.t("errorBoundary.title")}</Text>
-        <Text style={[styles.message, typography.body]}>{i18n.t("errorBoundary.message")}</Text>
-        {__DEV__ ? <Text style={[styles.detail, typography.caption]}>{error.message}</Text> : null}
-        <Button label={i18n.t("errorBoundary.reload")} onPress={this.props.reset} variant="secondary" />
-      </View>
-    );
+    return this.props.children;
   }
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.xl,
-    gap: spacing.md,
-    backgroundColor: colors.ink[50],
-  },
-  title: { color: colors.ink[900], textAlign: "center" },
-  message: { color: colors.ink[500], textAlign: "center" },
-  detail: {
-    color: colors.ink[700],
-    backgroundColor: colors.ink[100],
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    textAlign: "center",
-  },
-});
+/**
+ * ErrorFallback — Friendly error UI
+ */
+
+function ErrorFallback({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  const isDark = useColorScheme() === "dark";
+  const colors = isDark ? theme.colors.dark : theme.colors.light;
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.bg,
+        justifyContent: "center",
+        alignItems: "center",
+        padding: theme.spacing.base,
+        gap: theme.spacing.lg,
+      }}
+      accessible={true}
+      accessibilityRole="alert"
+      accessibilityLabel={`Error: ${error.message}`}
+    >
+      <View
+        style={{
+          width: 80,
+          height: 80,
+          borderRadius: 40,
+          backgroundColor: colors.error,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Text variant="heading1" color="#FFFFFF">
+          ⚠️
+        </Text>
+      </View>
+
+      <Text variant="heading2" color={colors.text} style={{ textAlign: "center" }}>
+        Something went wrong
+      </Text>
+
+      <Text
+        variant="bodySmall"
+        color={colors.textSecondary}
+        style={{ textAlign: "center" }}
+      >
+        {error.message}
+      </Text>
+
+      <Pressable
+        onPress={retry}
+        style={{
+          paddingHorizontal: theme.spacing.lg,
+          paddingVertical: theme.spacing.md,
+          backgroundColor: colors.brandGreen,
+          borderRadius: theme.radius.md,
+        }}
+      >
+        <Text variant="label" color="#FFFFFF">
+          Try again
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+import { Pressable } from "react-native";
 
 export default ErrorBoundary;

@@ -1,98 +1,164 @@
 import React from "react";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { RISK_LEVELS } from "@khetyatra/shared";
-import { colors, radius, spacing, typography } from "../core/theme";
-import type { RiskLevelCode } from "@khetyatra/shared";
+import {
+  View,
+  ViewStyle,
+  useColorScheme,
+  Pressable,
+} from "react-native";
+import { theme } from "../core/theme-v3";
+import { Text } from "./Text";
+import { Ionicons } from "@expo/vector-icons";
 
 /**
- * The safety badge — D14 rules:
- *  1. risk is shown in colour **and** word (never colour alone)
- *  2. the disclaimer line is mandatory at Orange/Red
- *  3. the icon is a shape, so colour-blind users still get the signal
+ * SafetyBadge Component — Risk level indicator
+ *
+ * D14 Principle: Color + word + glyph (never color alone)
+ * Accessible, semantic, always paired with text label
  */
-export interface SafetyBadgeProps {
-  level: RiskLevelCode;
-  /** Show the one-line meaning under the label. */
-  showMeaning?: boolean;
+
+type RiskLevel = "safe" | "caution" | "warning" | "danger";
+
+interface SafetyBadgeProps {
+  level: RiskLevel;
+  label: string;
   size?: "sm" | "md";
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyle;
   testID?: string;
 }
 
-const TONE_COLORS: Record<string, { fg: string; bg: string }> = {
-  safe: { fg: colors.risk.green, bg: colors.risk.greenBg },
-  caution: { fg: colors.risk.yellow, bg: colors.risk.yellowBg },
-  warning: { fg: colors.risk.orange, bg: colors.risk.orangeBg },
-  danger: { fg: colors.risk.red, bg: colors.risk.redBg },
-};
-
-/** Shape carries the signal without relying on hue. */
-const TONE_GLYPH: Record<string, string> = {
-  safe: "●", // filled circle
-  caution: "▲", // triangle
-  warning: "◆", // diamond
-  danger: "✕", // cross
+const RISK_CONFIG: Record<RiskLevel, { bg: string; fg: string; icon: string }> = {
+  safe: { bg: "#E8F5E9", fg: "#2E7D32", icon: "checkmark-circle" },
+  caution: { bg: "#FFF3E0", fg: "#F57C00", icon: "alert-circle" },
+  warning: { bg: "#FFE0B2", fg: "#E65100", icon: "warning" },
+  danger: { bg: "#FFCDD2", fg: "#C62828", icon: "alert" },
 };
 
 export function SafetyBadge({
   level,
-  showMeaning = false,
+  label,
   size = "md",
   style,
   testID,
 }: SafetyBadgeProps) {
-  const descriptor = RISK_LEVELS[level] ?? RISK_LEVELS[0];
-  const tone = TONE_COLORS[descriptor.tone];
-  const glyph = TONE_GLYPH[descriptor.tone];
-  const compact = size === "sm";
+  const isDark = useColorScheme() === "dark";
+  const colors = isDark ? theme.colors.dark : theme.colors.light;
+  const config = RISK_CONFIG[level];
+
+  const sizeStyle = {
+    sm: { paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xxs },
+    md: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs },
+  }[size];
+
+  const fontSize = size === "sm" ? 12 : 14;
 
   return (
-    <View style={style} testID={testID}>
-      <View
-        accessibilityRole="text"
-        accessibilityLabel={`${descriptor.name} risk — ${descriptor.meaning}`}
-        style={[
-          styles.badge,
-          { backgroundColor: tone.bg, borderColor: tone.fg },
-          compact && styles.badgeCompact,
-        ]}
+    <View
+      style={[
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.spacing.xs,
+          backgroundColor: config.bg,
+          borderRadius: theme.radius.pill,
+          ...sizeStyle,
+          minHeight: theme.HIT_SIZE,
+        },
+        style,
+      ]}
+      testID={testID}
+      accessible={true}
+      accessibilityRole="status"
+      accessibilityLabel={`${label} - ${level} risk`}
+    >
+      <Ionicons
+        name={config.icon as any}
+        size={size === "sm" ? 14 : 18}
+        color={config.fg}
+      />
+      <Text
+        variant={size === "sm" ? "labelSmall" : "label"}
+        color={config.fg}
+        numberOfLines={1}
       >
-        <Text style={[styles.glyph, { color: tone.fg }, compact && styles.glyphCompact]}>{glyph}</Text>
-        <View style={styles.textGroup}>
-          <Text style={[styles.level, { color: tone.fg }, compact && styles.levelCompact]}>
-            {descriptor.name}
-          </Text>
-          {!compact && (
-            <Text style={[styles.label, typography.caption]}>{descriptor.label}</Text>
-          )}
-        </View>
-      </View>
-      {showMeaning && (
-        <Text style={[styles.meaning, typography.caption]}>{descriptor.meaning}</Text>
-      )}
+        {label}
+      </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    alignSelf: "flex-start",
-    borderWidth: 1.5,
-    borderRadius: radius.pill,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-  },
-  badgeCompact: { paddingVertical: 2, paddingHorizontal: spacing.sm, gap: spacing.xs },
-  glyph: { fontSize: 14, lineHeight: 18 },
-  glyphCompact: { fontSize: 11, lineHeight: 14 },
-  textGroup: { flexDirection: "row", alignItems: "baseline", gap: spacing.xs },
-  level: { ...typography.captionStrong, fontSize: 14 },
-  levelCompact: { fontSize: 12 },
-  label: { color: colors.ink[700] },
-  meaning: { color: colors.ink[500], marginTop: spacing.xs },
-});
+/**
+ * AlertBanner — Full-width alert/notification
+ */
+
+interface AlertBannerProps {
+  type: "info" | "success" | "warning" | "error";
+  title: string;
+  message?: string;
+  action?: { label: string; onPress: () => void };
+  onDismiss?: () => void;
+  style?: ViewStyle;
+}
+
+export function AlertBanner({
+  type,
+  title,
+  message,
+  action,
+  onDismiss,
+  style,
+}: AlertBannerProps) {
+  const isDark = useColorScheme() === "dark";
+  const colors = isDark ? theme.colors.dark : theme.colors.light;
+
+  const typeColors: Record<string, string> = {
+    info: colors.info,
+    success: colors.success,
+    warning: colors.warning,
+    error: colors.error,
+  };
+
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: typeColors[type],
+          borderRadius: theme.radius.md,
+          padding: theme.spacing.md,
+          marginBottom: theme.spacing.md,
+          gap: theme.spacing.sm,
+        },
+        style,
+      ]}
+      accessible={true}
+      accessibilityRole="alert"
+      accessibilityLabel={`${type}: ${title}. ${message || ""}`}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <Text variant="label" color="#FFFFFF" style={{ flex: 1 }}>
+          {title}
+        </Text>
+        {onDismiss && (
+          <Pressable onPress={onDismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close" size={18} color="#FFFFFF" />
+          </Pressable>
+        )}
+      </View>
+
+      {message && (
+        <Text variant="bodySmall" color="#FFFFFF">
+          {message}
+        </Text>
+      )}
+
+      {action && (
+        <Pressable onPress={action.onPress} style={{ marginTop: theme.spacing.xs }}>
+          <Text variant="label" color="#FFFFFF" style={{ textDecorationLine: "underline" }}>
+            {action.label}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 
 export default SafetyBadge;

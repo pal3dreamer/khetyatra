@@ -1,27 +1,10 @@
 /**
- * The app's design tokens — "Sunlit Fields".
- *
- * A warm, editorial agrarian identity: limewashed-paper canvas, deep
- * botanical greens, marigold accents, and Fraunces (display serif) over
- * Outfit (geometric sans). One source of truth for colour, spacing, radius
- * and type so a token change reskins the whole app.
+ * Unified theme system - backward compatible with existing code
+ * "Sunlit Fields" — warm editorial agrarian identity
  */
 
-/** Font families loaded in app/_layout.tsx (see fonts map for the weights). */
-export const fonts = {
-  /** Display serif — headings, prices, numbers that matter. */
-  serif: "Fraunces_700Bold",
-  serifBlack: "Fraunces_900Black",
-  serifSemi: "Fraunces_600SemiBold",
-  /** Geometric sans — body, labels, captions. */
-  sans: "Outfit_400Regular",
-  sansMedium: "Outfit_500Medium",
-  sansSemi: "Outfit_600SemiBold",
-  sansBold: "Outfit_700Bold",
-} as const;
-
 export const colors = {
-  // Brand — deep botanical greens, darker and richer than the web header.
+  // Brand — deep botanical greens
   brand: {
     50: "#ECF6EF",
     100: "#D4EBDD",
@@ -34,7 +17,7 @@ export const colors = {
     800: "#0E4730",
     900: "#0A3524",
   },
-  // Warm neutrals — the canvas is limewashed paper, never cold gray.
+  // Warm neutrals — limewashed paper canvas
   ink: {
     900: "#191B15",
     700: "#3F4439",
@@ -45,14 +28,14 @@ export const colors = {
     50: "#FAF6EC",
     white: "#FFFFFF",
   },
-  // Accents — marigold fields and chili heat.
+  // Accents — marigold and chili
   accent: {
     marigold: "#F2A93B",
     saffron: "#E8890C",
     chili: "#D6482B",
     sky: "#2E7DD1",
   },
-  // Risk levels — D14: colour is never the only signal, always paired with a word.
+  // Risk levels
   risk: {
     green: "#18714A",
     greenBg: "#E7F4EB",
@@ -73,19 +56,14 @@ export const colors = {
   info: "#1F6FD0",
   infoBg: "#E9F1FC",
   overlay: "rgba(16, 20, 14, 0.58)",
-} as const;
+};
 
-/** Signature gradients — heroes, primary buttons, monogram fallbacks. */
 export const gradients = {
-  /** Primary buttons and floating actions. */
   primary: ["#22915E", "#0E4A31"] as const,
-  /** Dark heroes: warning detail, image fallbacks, avatars. */
   hero: ["#155E3B", "#0A3524"] as const,
-  /** Warm heat — critical severity moments. */
   heat: ["#E8722C", "#C62F24"] as const,
-  /** Image scrim: transparent → deep shade for text over photos. */
   scrim: ["rgba(10, 20, 14, 0)", "rgba(10, 20, 14, 0.78)"] as const,
-} as const;
+};
 
 export const spacing = {
   xxs: 2,
@@ -97,7 +75,7 @@ export const spacing = {
   xl: 24,
   xxl: 32,
   xxxl: 48,
-} as const;
+};
 
 export const radius = {
   sm: 8,
@@ -106,13 +84,18 @@ export const radius = {
   xl: 26,
   xxl: 34,
   pill: 999,
+};
+
+export const fonts = {
+  serif: "Fraunces_700Bold",
+  serifBlack: "Fraunces_900Black",
+  serifSemi: "Fraunces_600SemiBold",
+  sans: "Outfit_400Regular",
+  sansMedium: "Outfit_500Medium",
+  sansSemi: "Outfit_600SemiBold",
+  sansBold: "Outfit_700Bold",
 } as const;
 
-/**
- * Type scale. Headings are Fraunces (warm, editorial); everything read as
- * prose or UI chrome is Outfit. Weight lives in the family name, so no
- * `fontWeight` — RN cannot resolve weights for @expo-google-fonts families.
- */
 export const typography = {
   display: { fontSize: 32, lineHeight: 38, fontFamily: fonts.serif },
   title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.serif },
@@ -128,7 +111,7 @@ export const typography = {
     letterSpacing: 1.2,
     textTransform: "uppercase" as const,
   },
-} as const;
+};
 
 export const elevation = {
   card: {
@@ -145,7 +128,6 @@ export const elevation = {
     shadowOffset: { width: 0, height: 12 },
     elevation: 10,
   },
-  /** Bars that float above content (tab bar, sticky footers). */
   float: {
     shadowColor: "#2A2416",
     shadowOpacity: 0.12,
@@ -153,9 +135,8 @@ export const elevation = {
     shadowOffset: { width: 0, height: -6 },
     elevation: 16,
   },
-} as const;
+};
 
-/** Minimum touch target — 44pt is the iOS HIG / Material minimum. */
 export const HIT_SIZE = 44;
 
 export const theme = { colors, spacing, radius, typography, elevation, fonts, gradients, HIT_SIZE };

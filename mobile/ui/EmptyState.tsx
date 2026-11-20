@@ -1,69 +1,110 @@
 import React from "react";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, spacing, typography } from "../core/theme";
-import { Button } from "./Button";
+import { View, ViewStyle, useColorScheme, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { theme } from "../core/theme-v3";
+import { Text } from "./Text";
 
-export interface EmptyStateProps {
+/**
+ * EmptyState Component — Friendly, actionable empty screens
+ *
+ * Used when:
+ *  - No farms found
+ *  - No alerts
+ *  - No history
+ *  - Connection lost
+ *
+ * Always includes icon + title + description + CTA
+ */
+
+interface EmptyStateProps {
+  icon?: string; // Ionicons name
   title: string;
-  message?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  icon?: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
+  description: string;
+  action?: { label: string; onPress: () => void };
+  style?: ViewStyle;
   testID?: string;
 }
 
-/**
- * Shown when a list has nothing in it — never a blank screen.
- * Without a caller-supplied icon it falls back to a leaf medallion so the
- * empty state still reads as designed.
- */
 export function EmptyState({
+  icon = "search",
   title,
-  message,
-  actionLabel,
-  onAction,
-  icon,
+  description,
+  action,
   style,
   testID,
 }: EmptyStateProps) {
+  const isDark = useColorScheme() === "dark";
+  const colors = isDark ? theme.colors.dark : theme.colors.light;
+
   return (
-    <View style={[styles.container, style]} testID={testID}>
-      <View style={styles.blob}>
-        {icon ?? <Text style={styles.blobGlyph}>✦</Text>}
+    <View
+      style={[
+        {
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          paddingHorizontal: theme.spacing.base,
+          paddingVertical: theme.spacing.xxxl,
+          gap: theme.spacing.lg,
+        },
+        style,
+      ]}
+      testID={testID}
+      accessible={true}
+      accessibilityRole="header"
+      accessibilityLabel={title}
+    >
+      {/* Icon */}
+      <View
+        style={{
+          width: 80,
+          height: 80,
+          borderRadius: 40,
+          backgroundColor: colors.surfaceVariant,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Ionicons name={icon as any} size={40} color={colors.brandGreen} />
       </View>
-      <Text style={[styles.title, typography.heading]}>{title}</Text>
-      {message ? <Text style={[styles.message, typography.body]}>{message}</Text> : null}
-      {actionLabel && onAction ? (
-        <Button label={actionLabel} onPress={onAction} variant="secondary" style={styles.action} />
-      ) : null}
+
+      {/* Content */}
+      <View style={{ alignItems: "center", gap: theme.spacing.md }}>
+        <Text variant="heading2" color={colors.text}>
+          {title}
+        </Text>
+
+        <Text
+          variant="body"
+          color={colors.textSecondary}
+          style={{ textAlign: "center", lineHeight: 22 }}
+        >
+          {description}
+        </Text>
+      </View>
+
+      {/* Action */}
+      {action && (
+        <Pressable
+          onPress={action.onPress}
+          style={({ pressed }) => [
+            {
+              marginTop: theme.spacing.md,
+              paddingHorizontal: theme.spacing.lg,
+              paddingVertical: theme.spacing.md,
+              backgroundColor: colors.brandGreen,
+              borderRadius: theme.radius.md,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <Text variant="label" color="#FFFFFF">
+            {action.label}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: spacing.xxxl,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  blob: {
-    width: 76,
-    height: 76,
-    borderRadius: 999,
-    backgroundColor: colors.brand[100],
-    borderWidth: 6,
-    borderColor: colors.ink.white,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
-  },
-  blobGlyph: { fontSize: 30, color: colors.brand[700], lineHeight: 34 },
-  title: { color: colors.ink[900], textAlign: "center" },
-  message: { color: colors.ink[500], textAlign: "center" },
-  action: { marginTop: spacing.md },
-});
 
 export default EmptyState;
