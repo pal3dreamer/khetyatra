@@ -1,54 +1,71 @@
-import React from "react";
-import { Text as RNText, StyleSheet, useColorScheme } from "react-native";
-import { theme } from "../core/theme-v3";
+import React, { ReactNode } from "react";
+import { Text as RNText, type StyleProp, type TextStyle } from "react-native";
+import { theme } from "../core/theme";
 
-type TextVariant = keyof typeof theme.typography;
+type Typography = keyof typeof theme.typography;
 
-export interface TextProps {
-  variant?: TextVariant;
-  children: React.ReactNode;
+interface TextProps {
+  children: ReactNode;
+  variant?: Typography;
   color?: string;
-  style?: any;
+  weight?: "400" | "500" | "600" | "700" | "900";
+  align?: "left" | "center" | "right" | "justify";
   numberOfLines?: number;
+  style?: StyleProp<TextStyle>;
   testID?: string;
+  selectable?: boolean;
 }
 
 /**
- * Text Component — Semantic typography with accessibility
+ * Text — theme-aware typography component
  *
- * Variants:
- *  - display, heading1, heading2, heading3 — structural
- *  - body, bodyBold, bodySmall — reading text
- *  - label, labelSmall, overline — metadata
+ * Automatically applies:
+ *  - Font family (Fraunces for display/heading, Outfit for body)
+ *  - Size + line height
+ *  - Color (ink-900 by default)
  *
- * Color defaults to text color from theme; override with `color` prop.
+ * Supports overrides: color, weight, alignment
  */
 export function Text({
-  variant = "body",
   children,
-  color,
-  style,
+  variant = "body",
+  color = theme.colors.ink[900],
+  weight,
+  align,
   numberOfLines,
+  style,
   testID,
+  selectable,
 }: TextProps) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
+  const baseStyle = theme.typography[variant];
 
-  const textColor = color || colors.text;
+  // Map weight to font family if provided
+  let fontFamily = baseStyle.fontFamily;
+  if (weight === "900" && fontFamily === theme.fonts.serif) {
+    fontFamily = theme.fonts.serifBlack;
+  } else if (weight === "600" && fontFamily === theme.fonts.sans) {
+    fontFamily = theme.fonts.sansSemi;
+  } else if (weight === "700" && fontFamily === theme.fonts.sans) {
+    fontFamily = theme.fonts.sansBold;
+  }
 
   return (
     <RNText
       numberOfLines={numberOfLines}
+      testID={testID}
+      selectable={selectable}
       style={[
         {
-          ...theme.typography[variant],
-          color: textColor,
+          fontSize: baseStyle.fontSize,
+          lineHeight: baseStyle.lineHeight,
+          fontFamily,
+          color,
+          letterSpacing: baseStyle.letterSpacing,
+          textTransform: baseStyle.textTransform,
+          textAlign: align,
         },
         style,
       ]}
-      allowFontScaling={true}
-      maxFontSizeMultiplier={1.3} // Accessibility: cap scaling to 130%
-      testID={testID}
     >
       {children}
     </RNText>

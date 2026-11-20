@@ -29,3 +29,7 @@ export { ErrorBoundary } from "./ErrorBoundary";
 export { HoldCountdown } from "./HoldCountdown";
 
 export { OrderSummary } from "./OrderSummary";
+
+export { BottomNavBar } from "./BottomNavBar";
+
+export { RiskCard } from "./RiskCard";
