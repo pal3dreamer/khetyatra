@@ -17,6 +17,7 @@ export interface MonthCalendarProps {
   /** "YYYY-MM". */
   month: string;
   days: AvailabilityDay[];
+  rangeOnly?: boolean;
   checkIn?: string | null;
   checkOut?: string | null;
   onSelectDay: (date: string) => void;
@@ -37,6 +38,7 @@ const STATUS_STYLE: Record<AvailabilityStatus, { bg: string; fg: string; note?: 
 export function MonthCalendar({
   month,
   days,
+  rangeOnly = false,
   checkIn,
   checkOut,
   onSelectDay,
@@ -106,7 +108,7 @@ export function MonthCalendar({
         {cells.map((cell, index) => {
           if (!cell.date) return <View key={`empty-${index}`} style={styles.cell} />;
           const day = byDate.get(cell.date);
-          const status = day?.status ?? "available";
+          const status = cell.date < today ? "past" : day?.status ?? "available";
           const style = STATUS_STYLE[status] ?? STATUS_STYLE.available;
           const disabled = status === "booked" || status === "past" || status === "held";
           const isStart = checkIn === cell.date;
@@ -122,7 +124,9 @@ export function MonthCalendar({
               accessibilityState={{ disabled, selected: isStart || isEnd }}
               accessibilityLabel={t("calendar.dayLabel", {
                 date: cell.date,
-                status: t(`calendar.statuses.${status}`, { defaultValue: status }),
+                status: rangeOnly && status === "available"
+                  ? t("calendar.unchecked")
+                  : t(`calendar.statuses.${status}`, { defaultValue: status }),
               })}
               style={styles.cell}
             >
@@ -149,9 +153,15 @@ export function MonthCalendar({
       </View>
 
       <View style={styles.legend}>
-        <LegendDot color={colors.ink.white} border={colors.ink[200]} label={t("calendar.legend.available")} />
-        <LegendDot color={colors.ink[100]} border={colors.ink[200]} label={t("calendar.legend.booked")} />
-        <LegendDot color={colors.warningBg} border={colors.warning} label={t("calendar.legend.held")} />
+        {rangeOnly ? (
+          <Text style={[styles.legendLabel, typography.caption]}>{t("calendar.rangeOnly")}</Text>
+        ) : (
+          <>
+            <LegendDot color={colors.ink.white} border={colors.ink[200]} label={t("calendar.legend.available")} />
+            <LegendDot color={colors.ink[100]} border={colors.ink[200]} label={t("calendar.legend.booked")} />
+            <LegendDot color={colors.warningBg} border={colors.warning} label={t("calendar.legend.held")} />
+          </>
+        )}
         <LegendDot color="transparent" border={colors.ink[100]} label={t("calendar.legend.past")} />
       </View>
     </View>

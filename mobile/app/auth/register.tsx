@@ -8,6 +8,7 @@ import { Button, Chip, Field, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
 import { colors, spacing, typography } from "@/core/theme";
 import { humanError } from "@/core/errors";
+import { ApiError } from "@/core/api";
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
@@ -29,7 +30,7 @@ export default function RegisterScreen() {
     if (!firstName.trim()) next.firstName = t("common.required");
     if (!lastName.trim()) next.lastName = t("common.required");
     if (!email.trim()) next.email = t("common.required");
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t("auth.invalidEmail");
     if (!password) next.password = t("common.required");
     else if (password.length < 8) next.password = t("auth.passwordTooShort");
     if (confirm !== password) next.confirm = t("auth.passwordMismatch");
@@ -49,9 +50,12 @@ export default function RegisterScreen() {
         phone_number: phone.trim() || undefined,
         user_type: userType,
       });
-      toast.success(t("auth.accountCreated"));
-      router.replace("/auth/verify");
+      router.replace({ pathname: "/auth/verify", params: { email: email.trim() } });
     } catch (err) {
+      if (err instanceof ApiError && err.status === 400 && /^Email already registered\.?$/i.test(err.message.trim())) {
+        router.replace({ pathname: "/auth/verify", params: { email: email.trim() } });
+        return;
+      }
       toast.error(humanError(err, t, "errors.unknown"));
     } finally {
       setLoading(false);

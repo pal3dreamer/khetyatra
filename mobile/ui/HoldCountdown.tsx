@@ -1,106 +1,94 @@
-import React from "react";
-import { View, Pressable, useColorScheme, Animated, Easing } from "react-native";
-import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
-import { Text } from "./Text";
+import React, { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+
+import "@/core/i18n";
+import { colors, radius, spacing, typography } from "@/core/theme";
 
 /**
- * HoldCountdown — Long-press countdown timer
- * Used for dangerous actions (delete, reset) requiring confirmation
+ * The 15-minute hold countdown.
+ *
+ * The clock is anchored to the SERVER's `hold_expires_at`, not to the moment
+ * the response arrived — a slow network must not silently shorten the guest's
+ * payment window, and a device clock change must not extend it.
  */
 
-interface HoldCountdownProps {
-  duration?: number; // milliseconds
-  onComplete: () => void;
-  onCancel?: () => void;
-  label: string;
-  destructive?: boolean;
+export interface HoldCountdownProps {
+  /** ISO timestamp from the server. */
+  expiresAt: string;
+  /** Called once when the hold expires. */
+  onExpired?: () => void;
+  testID?: string;
 }
 
-export function HoldCountdown({
-  duration = 3000,
-  onComplete,
-  onCancel,
-  label,
-  destructive = false,
-}: HoldCountdownProps) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
+const TICK_MS = 1000;
 
-  const [progress, setProgress] = React.useState(0);
-  const [isHolding, setIsHolding] = React.useState(false);
-  const timerRef = React.useRef<NodeJS.Timeout | null>(null);
+export function remainingSeconds(expiresAt: string, now: number = Date.now()): number {
+  const expiry = new Date(expiresAt).getTime();
+  if (Number.isNaN(expiry)) return 0;
+  return Math.max(0, Math.floor((expiry - now) / 1000));
+}
 
-  const handlePressIn = () => {
-    setIsHolding(true);
-    let elapsed = 0;
+export function formatRemaining(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 
-    timerRef.current = setInterval(() => {
-      elapsed += 50;
-      const newProgress = Math.min(elapsed / duration, 1);
-      setProgress(newProgress);
+export function HoldCountdown({ expiresAt, onExpired, testID }: HoldCountdownProps) {
+  const { t } = useTranslation();
+  const [seconds, setSeconds] = useState(() => remainingSeconds(expiresAt));
+  const expired = useRef(false);
 
-      if (newProgress >= 1) {
-        clearInterval(timerRef.current!);
-        setIsHolding(false);
-        onComplete();
+  useEffect(() => {
+    expired.current = false;
+    setSeconds(remainingSeconds(expiresAt));
+
+    const timer = setInterval(() => {
+      const left = remainingSeconds(expiresAt);
+      setSeconds(left);
+      if (left <= 0 && !expired.current) {
+        expired.current = true;
+        clearInterval(timer);
+        onExpired?.();
       }
-    }, 50);
-  };
+    }, TICK_MS);
 
-  const handlePressOut = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-    }
-    if (progress < 1) {
-      setProgress(0);
-      setIsHolding(false);
-      onCancel?.();
-    }
-  };
+    return () => clearInterval(timer);
+  }, [expiresAt, onExpired]);
+
+  const urgent = seconds <= 60;
+  const done = seconds <= 0;
 
   return (
-    <Pressable
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      disabled={progress >= 1}
-      style={({ pressed }) => [
-        {
-          position: "relative",
-          height: theme.HIT_SIZE,
-          borderRadius: theme.radius.md,
-          backgroundColor: destructive ? colors.error : colors.brandGreen,
-          justifyContent: "center",
-          alignItems: "center",
-          opacity: pressed ? 0.8 : 1,
-          overflow: "hidden",
-        },
-      ]}
+    <View
+      style={[styles.container, urgent && styles.containerUrgent]}
+      accessibilityLiveRegion="polite"
+      testID={testID}
     >
-      {/* Progress overlay */}
-      <View
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: `${progress * 100}%`,
-          backgroundColor: destructive ? colors.error : colors.brandGreen,
-          opacity: 0.2,
-        }}
-      />
-
-      {/* Text */}
-      <Text
-        variant="label"
-        color="#FFFFFF"
-        style={{ zIndex: 1 }}
-      >
-        {isHolding
-          ? `Hold ${Math.ceil((1 - progress) * (duration / 1000))}...`
-          : label}
+      <Text style={[styles.label, typography.captionStrong]}>
+        {done ? t("checkout.holdExpired") : t("checkout.seatsHeldFor")}
       </Text>
-    </Pressable>
+      <Text style={[styles.time, typography.title, urgent && styles.timeUrgent]}>
+        {done ? "0:00" : formatRemaining(seconds)}
+      </Text>
+    </View>
   );
 }
 
-export default HoldCountdown;
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: colors.ink.white,
+    borderWidth: 1.5,
+    borderColor: colors.brand[200],
+    borderRadius: radius.lg,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.base,
+    alignItems: "center",
+    gap: 2,
+  },
+  containerUrgent: { backgroundColor: colors.dangerBg, borderColor: colors.danger },
+  label: { color: colors.ink[700] },
+  time: { color: colors.brand[800] },
+  timeUrgent: { color: colors.danger },
+});

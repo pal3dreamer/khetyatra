@@ -1,6 +1,9 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { ENV } from "../config/env.js";
 
+export const allowsEmailSimulation =
+  ENV.NODE_ENV === "development" && process.env.VERCEL !== "1";
+
 // Initialize Transporter
 let transporter: Transporter | null = null;
 
@@ -20,7 +23,6 @@ function getTransporter(): Transporter | null {
   if (transporter) return transporter;
 
   if (!ENV.SMTP_USER || !ENV.SMTP_PASS || isPlaceholder(ENV.SMTP_USER) || isPlaceholder(ENV.SMTP_PASS)) {
-    console.warn("[Email] Valid SMTP credentials not set in .env. Operating in SIMULATED email dispatch mode (links logged to console).");
     return null;
   }
 
@@ -140,15 +142,12 @@ async function dispatchEmail(mailOptions: {
     }
   }
 
-  // 3. Local Development Simulation Fallback
-  const full = { from: ENV.EMAIL_FROM, ...mailOptions };
-  console.log("\n==================================================");
-  console.log("📨 [DEV MODE - SIMULATED EMAIL DISPATCH]");
-  console.log(`To: ${full.to}`);
-  console.log(`Subject: ${full.subject}`);
-  console.log("--------------------------------------------------");
-  console.log(full.text);
-  console.log("==================================================\n");
+  if (!allowsEmailSimulation) {
+    console.error("[Email] No email provider configured. Configure Resend or SMTP.");
+    throw new Error("Email delivery is unavailable on this server.");
+  }
+
+  console.info("[Email] Local simulation. No email sent.");
   return { success: true, simulated: true };
 }
 

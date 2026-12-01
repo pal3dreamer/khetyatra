@@ -11,6 +11,7 @@ import { Button, Card, Screen } from "@/ui";
 import { useToast } from "@/ui/Toast";
 import { colors, fonts, gradients, spacing, typography } from "@/core/theme";
 import { GUEST_MODE } from "@/core/guest-mode";
+import { GlassHero } from "@/ui/GlassHero";
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -31,8 +32,9 @@ export default function ProfileScreen() {
   };
 
   return (
-    <Screen title={t("profile.title")}>
-      <Card>
+    <Screen>
+      <GlassHero title={t("profile.title")} icon="person-outline" />
+      <Card style={styles.panel}>
         <View style={styles.identity}>
           <LinearGradient
             colors={[...gradients.hero]}
@@ -61,7 +63,7 @@ export default function ProfileScreen() {
         </View>
       </Card>
 
-      <Card>
+      <Card style={styles.panel}>
         <Text style={[styles.settingsTitle, typography.captionStrong]}>{t("settings.title")}</Text>
         {!GUEST_MODE ? <SettingsRow
           label={t("settings.profile")}
@@ -118,6 +120,7 @@ function SettingsRow({
 }
 
 const styles = StyleSheet.create({
+  panel: { backgroundColor: colors.glass.panel },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.base },
   avatar: {
     width: 64,

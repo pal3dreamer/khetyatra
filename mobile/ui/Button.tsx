@@ -1,134 +1,154 @@
-import React, { useMemo } from "react";
+import React from "react";
 import {
-  View,
-  ViewStyle,
-  StyleSheet,
-  useColorScheme,
-  Pressable,
-  PressableProps,
   ActivityIndicator,
-  Text as RNText,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
 } from "react-native";
-import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import { colors, gradients, radius, spacing, typography, HIT_SIZE } from "../core/theme";
 
-/**
- * Button Component — Thumb-first, accessible, 2026 standard
- *
- * Variants:
- *  - primary: Brand green, high contrast CTA
- *  - secondary: Surface background, for secondary actions
- *  - tertiary: Text-only, low emphasis
- *  - destructive: Red for delete/risky actions
- *
- * Sizes:
- *  - lg: Full height, bottom sheets/modals
- *  - md: Standard inline (48dp minimum touch target)
- *  - sm: Compact inline
- *
- * State:
- *  - loading: Shows spinner, disabled
- *  - disabled: Grayed out, non-interactive
- */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonSize = "md" | "lg" | "sm";
 
-interface ButtonProps extends PressableProps {
-  variant?: "primary" | "secondary" | "tertiary" | "destructive";
-  size?: "lg" | "md" | "sm";
-  loading?: boolean;
+export interface ButtonProps {
+  label: string;
+  onPress?: () => void;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   disabled?: boolean;
-  children: string;
-  style?: ViewStyle;
+  loading?: boolean;
+  fullWidth?: boolean;
+  icon?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
   testID?: string;
+  accessibilityLabel?: string;
+}
+
+const SOLID: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
+  primary: { bg: colors.brand[700], fg: colors.ink.white, border: colors.brand[800] },
+  secondary: { bg: colors.ink.white, fg: colors.brand[800], border: colors.ink[200] },
+  ghost: { bg: "transparent", fg: colors.brand[700], border: "transparent" },
+  danger: { bg: colors.danger, fg: colors.ink.white, border: colors.danger },
+};
+
+/** Primary and danger carry a diagonal gradient — the app's signature press. */
+const GRADIENTS: Partial<Record<ButtonVariant, readonly [string, string]>> = {
+  primary: gradients.primary as readonly [string, string],
+  danger: gradients.heat as readonly [string, string],
+};
+
+const SIZES: Record<ButtonSize, { height: number; px: number; variant: keyof typeof typography }> = {
+  sm: { height: 36, px: spacing.md, variant: "captionStrong" },
+  md: { height: HIT_SIZE, px: spacing.base, variant: "bodyStrong" },
+  lg: { height: 54, px: spacing.lg, variant: "bodyStrong" },
+};
+
+/** Light tap feedback; never let a missing haptics bridge break a press. */
+function tap() {
+  try {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  } catch {
+    // Web / test environments have no haptics bridge.
+  }
 }
 
 export function Button({
+  label,
+  onPress,
   variant = "primary",
   size = "md",
-  loading = false,
   disabled = false,
-  children,
+  loading = false,
+  fullWidth = false,
+  icon,
   style,
+  textStyle,
   testID,
-  ...props
+  accessibilityLabel,
 }: ButtonProps) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
-
-  const variantStyles = useMemo(() => {
-    const variants: Record<string, { bg: string; text: string; pressed: string }> = {
-      primary: {
-        bg: colors.brandGreen,
-        text: "#FFFFFF",
-        pressed: colors.brandGreenDark,
-      },
-      secondary: {
-        bg: colors.surface,
-        text: colors.text,
-        pressed: colors.surfaceVariant,
-      },
-      tertiary: {
-        bg: "transparent",
-        text: colors.brandGreen,
-        pressed: colors.brandGreenLight,
-      },
-      destructive: {
-        bg: colors.error,
-        text: "#FFFFFF",
-        pressed: colors.error,
-      },
-    };
-    return variants[variant];
-  }, [variant, colors]);
-
-  const sizeStyles = useMemo(() => {
-    const sizes: Record<string, { height: number; px: number; fontSize: number }> = {
-      lg: { height: 56, px: 24, fontSize: 16 }, // Full-width, modals
-      md: { height: 48, px: 16, fontSize: 16 }, // Standard
-      sm: { height: 40, px: 12, fontSize: 14 }, // Compact
-    };
-    return sizes[size];
-  }, [size]);
-
+  const palette = SOLID[variant];
+  const metrics = SIZES[size];
   const isDisabled = disabled || loading;
+  const gradient = GRADIENTS[variant];
+
+  const handlePress = () => {
+    if (isDisabled) return;
+    tap();
+    onPress?.();
+  };
 
   return (
     <Pressable
-      {...props}
-      disabled={isDisabled}
       testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
+      onPress={handlePress}
       style={({ pressed }) => [
+        styles.base,
         {
-          height: sizeStyles.height,
-          paddingHorizontal: sizeStyles.px,
-          borderRadius: theme.radius.md,
-          justifyContent: "center",
-          alignItems: "center",
-          flexDirection: "row",
-          gap: theme.spacing.sm,
-          backgroundColor: pressed && !isDisabled ? variantStyles.pressed : variantStyles.bg,
-          opacity: isDisabled ? 0.5 : 1,
-          ...(variant === "tertiary" && {
-            borderWidth: 1,
-            borderColor: variantStyles.text,
-          }),
+          minHeight: Math.max(HIT_SIZE, metrics.height),
+          paddingVertical: spacing.sm,
+          paddingHorizontal: metrics.px,
+          backgroundColor: palette.bg,
+          borderColor: palette.border,
+          opacity: isDisabled ? 0.55 : pressed ? 0.92 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
         },
+        fullWidth && styles.fullWidth,
         style,
       ]}
     >
-      {loading && <ActivityIndicator size="small" color={variantStyles.text} />}
-      <RNText
-        style={{
-          fontSize: sizeStyles.fontSize,
-          color: variantStyles.text,
-          fontWeight: "600",
-          letterSpacing: 0.5,
-        }}
-        allowFontScaling={true}
-        maxFontSizeMultiplier={1.3} // Respect accessibility scaling
-      >
-        {children}
-      </RNText>
+      {gradient ? (
+        <LinearGradient
+          colors={[...gradient]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
+      ) : null}
+      {loading ? (
+        <ActivityIndicator size="small" color={palette.fg} />
+      ) : (
+        <View style={styles.content}>
+          {icon}
+          <Text
+            style={[
+              styles.label,
+              typography[metrics.variant],
+              { color: palette.fg },
+              textStyle,
+            ]}
+          >
+            {label}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  base: {
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  gradient: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  fullWidth: { alignSelf: "stretch", width: "100%" },
+  content: { flexDirection: "row", alignItems: "center", gap: spacing.sm, maxWidth: "100%" },
+  label: { textAlign: "center", flexShrink: 1 },
+});
 
 export default Button;

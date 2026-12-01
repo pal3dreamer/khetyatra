@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { supabase, safeInsert, isLiveSupabaseConfigured } from "../config/supabase.js";
 import { ENV } from "../config/env.js";
 import { User } from "../types/index.js";
-import { sendVerificationEmail, sendPasswordResetEmail } from "./emailService.js";
+import { allowsEmailSimulation, sendVerificationEmail, sendPasswordResetEmail } from "./emailService.js";
 
 // ---------------------------------------------------------------------------
 // Session helpers (docs/mobile/01 CS-B): rotating refresh tokens + profiles
@@ -194,7 +194,7 @@ export const requestPasswordReset = async (email: string) => {
   }
 
   // Dev convenience (mirrors resend-verification): surface the code outside production.
-  return { ...generic, resetToken: ENV.NODE_ENV !== "production" ? token : undefined };
+  return { ...generic, resetToken: allowsEmailSimulation ? token : undefined };
 };
 
 /** Consumes a one-time reset code: updates the password and revokes every session. */
@@ -293,8 +293,10 @@ export const registerUser = async (data: {
 
   // Generate Email Verification Token & Dispatch Email
   const verifyToken = createVerificationToken(createdUser.id, createdUser.email);
+  let verificationEmailSent = false;
   try {
-    await sendVerificationEmail(createdUser.email, createdUser.first_name, verifyToken);
+    const result = await sendVerificationEmail(createdUser.email, createdUser.first_name, verifyToken);
+    verificationEmailSent = result.success && !result.simulated;
   } catch (emailErr: any) {
     console.warn("[Auth] Could not send verification email:", emailErr.message);
   }
@@ -311,8 +313,11 @@ export const registerUser = async (data: {
       is_verified: false,
     },
     requiresVerification: true,
-    verificationToken: verifyToken,
-    message: "Registration successful! Please check your email to verify your account before logging in.",
+    verificationToken: allowsEmailSimulation ? verifyToken : undefined,
+    verificationEmailSent,
+    message: verificationEmailSent
+      ? "Registration successful! Please check your email to verify your account before logging in."
+      : "Account created, but no verification email was sent. Request a new verification email before signing in.",
   };
 };
 
@@ -376,10 +381,10 @@ export const resendUserVerification = async (email: string) => {
     success: true,
     simulated: emailRes.simulated,
     // Never expose raw verification tokens in production (web only reads `message`).
-    verificationToken: ENV.NODE_ENV !== "production" ? verifyToken : undefined,
-    verificationUrl: emailRes.verificationUrl,
+    verificationToken: allowsEmailSimulation ? verifyToken : undefined,
+    verificationUrl: allowsEmailSimulation ? emailRes.verificationUrl : undefined,
     message: emailRes.simulated
-      ? "Dev Mode: Verification link generated and logged to the backend console."
+      ? "Development simulation: no verification email was sent."
       : "Verification email re-sent. Please check your inbox and spam folder.",
   };
 };

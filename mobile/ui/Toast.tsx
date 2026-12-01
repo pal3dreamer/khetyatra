@@ -20,8 +20,8 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE: Record<ToastTone, { bg: string; fg: string }> = {
   info: { bg: colors.ink[900], fg: colors.ink.white },
-  success: { bg: colors.successBg, fg: colors.success },
-  error: { bg: colors.dangerBg, fg: colors.danger },
+  success: { bg: colors.brand[700], fg: colors.ink.white },
+  error: { bg: colors.danger, fg: colors.ink.white },
 };
 
 const VISIBLE_MS = 3200;
@@ -102,15 +102,18 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: spacing.base,
     right: spacing.base,
-    bottom: spacing.xxl,
-    borderRadius: radius.md,
+    // Sits clear of the floating tab bar so it never hides behind it.
+    bottom: 88,
+    borderRadius: radius.xl,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.base,
+    paddingHorizontal: spacing.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
     shadowColor: colors.ink[900],
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
+    shadowOpacity: 0.28,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 12,
   },
   message: { textAlign: "center" },
 });

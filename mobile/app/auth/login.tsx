@@ -31,7 +31,7 @@ export default function LoginScreen() {
   const validate = (): boolean => {
     const next: typeof errors = {};
     if (!email.trim()) next.email = t("common.required");
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t("auth.invalidEmail");
     if (!password) next.password = t("common.required");
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -45,6 +45,10 @@ export default function LoginScreen() {
       toast.success(t("auth.welcomeBack"));
       router.replace((redirect as any) || "/");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && /^Please verify your email address before logging in\b/i.test(err.message)) {
+        router.push({ pathname: "/auth/verify", params: { email: email.trim() } });
+        return;
+      }
       const message =
         err instanceof ApiError && err.status === 401
           ? t("auth.invalidCredentials")
@@ -94,6 +98,9 @@ export default function LoginScreen() {
           <Link href="/auth/forgot-password" asChild>
             <Text style={styles.link}>{t("auth.forgotPassword")}</Text>
           </Link>
+          <Link href={{ pathname: "/auth/verify", params: { email: email.trim() } }} asChild>
+            <Text style={styles.link}>{t("auth.resendVerification")}</Text>
+          </Link>
         </View>
 
         <View style={styles.footer}>
@@ -109,7 +116,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  links: { alignItems: "center", marginTop: spacing.md },
+  links: { alignItems: "center", marginTop: spacing.md, gap: spacing.base },
   link: { color: colors.brand[700], ...typography.captionStrong },
   linkStrong: { color: colors.brand[700], ...typography.bodyStrong },
   footer: {

@@ -1,125 +1,80 @@
-import React from "react";
+import React, { useState } from "react";
 import {
+  StyleSheet,
+  Text,
+  TextInput,
   View,
-  ViewStyle,
-  useColorScheme,
-  Pressable,
-  TextInput as RNTextInput,
-  TextInputProps as RNTextInputProps,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
 } from "react-native";
-import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
-import { Text } from "./Text";
+import { colors, radius, spacing, typography, elevation, HIT_SIZE } from "../core/theme";
 
-/**
- * Field Component — Text input with label, hint, error
- * Accessible form field with clear state management
- */
-
-interface FieldProps extends RNTextInputProps {
-  label?: string;
+export interface FieldProps extends Omit<TextInputProps, "style"> {
+  label: string;
+  error?: string | null;
   hint?: string;
-  error?: string;
-  required?: boolean;
-  icon?: React.ReactNode;
-  style?: ViewStyle;
-  testID?: string;
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
-export function Field({
-  label,
-  hint,
-  error,
-  required = false,
-  icon,
-  style,
-  testID,
-  ...inputProps
-}: FieldProps) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
-  const [isFocused, setIsFocused] = React.useState(false);
-
-  const borderColor = error
-    ? colors.error
-    : isFocused
-    ? colors.brandGreen
-    : colors.border;
+/** Warm sunken inputs: bone fill at rest, white + brand ring on focus. */
+export function Field({ label, error, hint, containerStyle, ...inputProps }: FieldProps) {
+  const [focused, setFocused] = useState(false);
 
   return (
-    <View style={[{ marginBottom: theme.spacing.md }, style]} testID={testID}>
-      {label && (
-        <View style={{ marginBottom: theme.spacing.xs, flexDirection: "row" }}>
-          <Text variant="label" color={colors.text}>
-            {label}
-          </Text>
-          {required && (
-            <Text variant="label" color={colors.error}>
-              {" "}
-              *
-            </Text>
-          )}
-        </View>
-      )}
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          borderWidth: 1,
-          borderColor,
-          borderRadius: theme.radius.md,
-          backgroundColor: colors.surface,
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-          gap: theme.spacing.sm,
-          minHeight: theme.HIT_SIZE,
+    <View style={[styles.container, containerStyle]}>
+      <Text style={[styles.label, typography.captionStrong]}>{label}</Text>
+      <TextInput
+        {...inputProps}
+        accessibilityLabel={label}
+        placeholderTextColor={colors.ink[500]}
+        onFocus={(e) => {
+          setFocused(true);
+          inputProps.onFocus?.(e);
         }}
-      >
-        {icon}
-        <RNTextInput
-          {...inputProps}
-          onFocus={(e) => {
-            setIsFocused(true);
-            inputProps.onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setIsFocused(false);
-            inputProps.onBlur?.(e);
-          }}
-          style={{
-            flex: 1,
-            ...theme.typography.body,
-            color: colors.text,
-            minHeight: 20,
-            padding: 0,
-          }}
-          placeholderTextColor={colors.textTertiary}
-          cursorColor={colors.brandGreen}
-          selectionColor={colors.brandGreenLight}
-        />
-      </View>
-
-      {hint && !error && (
-        <Text
-          variant="bodySmall"
-          color={colors.textSecondary}
-          style={{ marginTop: theme.spacing.xs }}
-        >
-          {hint}
-        </Text>
-      )}
-
-      {error && (
-        <Text
-          variant="bodySmall"
-          color={colors.error}
-          style={{ marginTop: theme.spacing.xs }}
-        >
+        onBlur={(e) => {
+          setFocused(false);
+          inputProps.onBlur?.(e);
+        }}
+        style={[
+          styles.input,
+          focused && !error ? styles.inputFocused : null,
+          error ? styles.inputError : null,
+        ]}
+      />
+      {error ? (
+        <Text style={[styles.error, typography.caption]} accessibilityLiveRegion="polite">
           {error}
         </Text>
-      )}
+      ) : hint ? (
+        <Text style={[styles.hint, typography.caption]}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { marginBottom: spacing.base },
+  label: { color: colors.ink[700], marginBottom: spacing.xs, letterSpacing: 0.3 },
+  input: {
+    minHeight: HIT_SIZE,
+    borderWidth: 1.5,
+    borderColor: colors.ink[200],
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.ink[100],
+    color: colors.ink[900],
+    ...typography.body,
+  },
+  inputFocused: {
+    backgroundColor: colors.ink.white,
+    borderColor: colors.brand[500],
+    ...elevation.card,
+  },
+  inputError: { borderColor: colors.danger, backgroundColor: colors.dangerBg },
+  error: { color: colors.danger, marginTop: spacing.xs },
+  hint: { color: colors.ink[500], marginTop: spacing.xs },
+});
 
 export default Field;

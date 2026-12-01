@@ -18,7 +18,7 @@ type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
 /**
  * Icon in a focus pill — the selected tab fills with brand green and the icon
- * goes white, unselected tabs keep the outline glyph on the warm bar.
+ * uses a tonal fill, while unselected tabs keep the outline glyph.
  */
 function TabIcon({
   color,
@@ -32,7 +32,7 @@ function TabIcon({
       <Ionicons
         name={focused ? focusedName : name}
         size={size}
-        color={focused ? "#FFFFFF" : String(color)}
+        color={focused ? colors.brand[900] : typeof color === "string" ? color : colors.ink[500]}
       />
     </View>
   );
@@ -71,7 +71,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.brand[700],
         tabBarInactiveTintColor: colors.ink[500],
         tabBarStyle: {
-          backgroundColor: "#FFFDF9",
+          backgroundColor: colors.glass.panel,
           borderTopColor: colors.ink[200],
           borderTopWidth: 1,
           paddingTop: 6,
@@ -89,6 +89,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t("tabs.explore"),
+          headerShown: false,
           tabBarIcon: (p: TabIconProps) => <TabIcon {...p} name="compass-outline" focusedName="compass" />,
         }}
       />
@@ -104,6 +105,7 @@ export default function TabsLayout() {
         name="alerts"
         options={{
           title: t("alerts.title"),
+          headerShown: false,
           tabBarIcon: (p: TabIconProps) => <TabIcon {...p} name="warning-outline" focusedName="warning" />,
         }}
       />
@@ -138,6 +140,7 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: t("profile.title"),
+          headerShown: false,
           tabBarIcon: (p: TabIconProps) => <TabIcon {...p} name="person-outline" focusedName="person" />,
         }}
       />
@@ -154,5 +157,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "transparent",
   },
-  pillActive: { backgroundColor: colors.brand[700] },
+  pillActive: { backgroundColor: colors.brand[100] },
 });

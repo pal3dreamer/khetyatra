@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -48,12 +48,14 @@ function roleAllows(role: string, path: string): boolean {
 }
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   const hydrated = useAuthStore((s) => s.hydrated);
   const accessToken = useAuthStore((s) => s.accessToken);
   const role = useAuthStore((s) => s.user?.user_type) ?? "guest";
   const hydrate = useAuthStore((s) => s.hydrate);
   const segments = useSegments();
   const router = useRouter();
+  const navigationReady = !!useRootNavigationState()?.key;
 
   // Fraunces + Outfit gate the first paint so headings never flash in the
   // system font. A failed load still renders the app (fallback fonts).
@@ -88,34 +90,26 @@ export default function RootLayout() {
 
   // Auth guard — runs once per session change, after hydration.
   useEffect(() => {
-    if (!hydrated || GUEST_MODE) return;
+    if (!hydrated || !navigationReady || GUEST_MODE) return;
 
     const first = segments[0] ?? "";
-    const isAuthRoute = AUTH_ROUTES.includes(`/${segments.join("/")}`);
+    const path = `/${segments.join("/")}`;
+    const isAuthRoute = AUTH_ROUTES.includes(path);
 
     if (!accessToken && !isAuthRoute) {
       router.replace("/auth/login");
       return;
     }
-    if (accessToken && isAuthRoute && first === "auth") {
+    if (accessToken && isAuthRoute && first === "auth" && path !== "/auth/login") {
       router.replace("/");
     }
-  }, [hydrated, accessToken, segments, router]);
-
-  // When the user signs out mid-session, bounce them to login.
-  useEffect(() => {
-    if (!hydrated || accessToken || GUEST_MODE) return;
-    const first = segments[0] ?? "";
-    if (PROTECTED.includes(`/${first}`)) {
-      router.replace("/auth/login");
-    }
-  }, [hydrated, accessToken, segments, router]);
+  }, [hydrated, navigationReady, accessToken, segments, router]);
 
   // Role guard — runs on every navigation, so a guest deep-linking straight
   // to /admin (or a guest to /host) is redirected instead of seeing it.
   // Signed out → login with a redirect back; signed in → home.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !navigationReady) return;
     const path = `/${segments.join("/")}`;
     if (GUEST_MODE) {
       if (segments[0] === "auth" || path.startsWith("/settings/profile") || path.startsWith("/settings/security") || !roleAllows("guest", path)) {
@@ -129,7 +123,7 @@ export default function RootLayout() {
     } else {
       router.replace("/");
     }
-  }, [hydrated, accessToken, role, segments, router]);
+  }, [hydrated, navigationReady, accessToken, role, segments, router]);
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -151,11 +145,10 @@ export default function RootLayout() {
                 }}
               >
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="auth/login" options={{ title: "Sign in" }} />
-                <Stack.Screen name="auth/register" options={{ title: "Create account" }} />
-                <Stack.Screen name="auth/verify" options={{ title: "Verify email" }} />
-                <Stack.Screen name="auth/forgot-password" options={{ title: "Forgot password" }} />
-                <Stack.Screen name="auth/reset-password" options={{ title: "New password" }} />
+                <Stack.Screen name="auth" options={{ headerShown: false }} />
+                <Stack.Screen name="farm/[slug]/index" options={{ title: t("farm.detailsTitle") }} />
+                <Stack.Screen name="farm/[slug]/dates" options={{ title: t("dates.title") }} />
+                <Stack.Screen name="alerts/warning/[code]" options={{ title: t("alerts.warningTitle") }} />
                 <Stack.Screen name="dev/gallery" options={{ title: "Component gallery" }} />
               </Stack>
             </ErrorBoundary>

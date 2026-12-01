@@ -1,4 +1,4 @@
-import { api, apiGet, apiPost, configureApi, type ApiEnvelope } from "./api";
+import { ApiError, api, apiGet, apiPost, configureApi, type ApiEnvelope } from "./api";
 import { authActions, useAuthStore } from "./auth-store";
 import type { SessionUser } from "@khetyatra/shared";
 
@@ -53,6 +53,24 @@ export const authService = {
 
   async verifyEmail(token: string): Promise<void> {
     await apiGet("/auth/verify-email", { query: { token }, anonymous: true });
+  },
+
+  async resendVerification(email: string): Promise<"requested" | "alreadyVerified" | "unavailable" | "noAccount" | "rateLimited"> {
+    try {
+      const { data } = await apiPost<{ alreadyVerified?: boolean; simulated?: boolean }>(
+        "/auth/resend-verification",
+        { email },
+        { anonymous: true },
+      );
+      if (data?.alreadyVerified) return "alreadyVerified";
+      return data?.simulated ? "unavailable" : "requested";
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 429) return "rateLimited";
+        if (error.status === 400 && /^No account found with this email address\.?$/i.test(error.message.trim())) return "noAccount";
+      }
+      throw error;
+    }
   },
 
   /**

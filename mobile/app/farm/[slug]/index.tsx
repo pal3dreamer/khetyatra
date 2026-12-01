@@ -19,7 +19,8 @@ import { humanError } from "@/core/errors";
  * the hazard picture before the price.
  */
 export default function FarmDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language === "hi" ? "hi-IN" : "en-IN";
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -51,9 +52,14 @@ export default function FarmDetailScreen() {
       const d = new Date(today);
       d.setUTCDate(d.getUTCDate() + offset);
       const iso = d.toISOString().slice(0, 10);
-      return { iso, label: offset === 0 ? t("farm.today") : d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }) };
+      return {
+        iso,
+        label: offset === 0 ? t("farm.today") : d.toLocaleDateString(dateLocale, {
+          day: "numeric", month: "short", timeZone: "UTC",
+        }),
+      };
     });
-  }, [t]);
+  }, [dateLocale, t]);
 
   if (farmQuery.isLoading) {
     return (
@@ -110,7 +116,9 @@ export default function FarmDetailScreen() {
         </View>
 
         {/* Date pills — the risk is date-specific, so the guest picks first. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+        <View style={styles.dateSection}>
+          <Text style={styles.dateLabel}>{t("home.checkRiskFor")}</Text>
+          <View style={styles.pills}>
           {datePills.map((pill) => (
             <Chip
               key={pill.iso}
@@ -120,7 +128,8 @@ export default function FarmDetailScreen() {
               tone="brand"
             />
           ))}
-        </ScrollView>
+          </View>
+        </View>
 
         {riskQuery.isLoading ? (
           <Skeleton height={180} />
@@ -217,7 +226,9 @@ const styles = StyleSheet.create({
   price: { color: colors.brand[800] },
   perNight: { color: colors.ink[500] },
   spacer: { flex: 1 },
-  pills: { gap: spacing.sm, paddingVertical: spacing.xs },
+  dateSection: { gap: spacing.xs },
+  dateLabel: { ...typography.captionStrong, color: colors.ink[700] },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   safetyBar: {
     backgroundColor: colors.risk.orangeBg,
     borderRadius: radius.lg,

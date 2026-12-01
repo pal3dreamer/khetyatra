@@ -12,6 +12,7 @@ import { useToast } from "@/ui/Toast";
 import { colors, spacing, typography } from "@/core/theme";
 import { todayISO } from "@khetyatra/shared";
 import { humanError } from "@/core/errors";
+import { GlassHero } from "@/ui/GlassHero";
 
 const SEVERITIES = ["Low", "Medium", "High", "Critical"] as const;
 const PAGE_SIZE = 20;
@@ -47,8 +48,7 @@ export default function AlertsScreen() {
 
   const warningsQuery = useQuery({
     queryKey: ["warnings", { severity, status, offset }],
-    queryFn: () =>
-      warningService.list({ severity, status, limit: PAGE_SIZE, offset }),
+    queryFn: () => warningService.list({ severity, status, limit: PAGE_SIZE, offset }),
   });
 
   const warnings = useMemo(() => warningsQuery.data?.items ?? [], [warningsQuery.data]);
@@ -93,73 +93,97 @@ export default function AlertsScreen() {
   }, [toast, t]);
 
   return (
-    <Screen
-      title={t("alerts.title")}
-      subtitle={t("alerts.subtitle")}
-      scroll={false}
-      headerRight={
-        <Button
-          label={t("alerts.live")}
-          variant="ghost"
-          onPress={() => router.push("/alerts/live")}
-          testID="go-live"
-        />
-      }
-    >
-      <View style={styles.chips}>
-        <Chip label={t("alerts.status.active")} selected={status === "Active"} onPress={() => { setStatus("Active"); setOffset(0); }} tone="brand" />
-        <Chip label={t("common.all")} selected={status === "all"} onPress={() => { setStatus("all"); setOffset(0); }} />
-        {SEVERITIES.map((s) => (
-          <Chip
-            key={s}
-            label={t(levelKey(s))}
-            selected={severity === s}
-            onPress={() => { setSeverity(severity === s ? undefined : s); setOffset(0); }}
-            tone={s === "Critical" || s === "High" ? "danger" : "warning"}
-          />
-        ))}
-      </View>
-
-      <Button
-        label={t("alerts.checkArea")}
-        variant="secondary"
-        onPress={onCheckMyArea}
-        fullWidth
-        testID="check-my-area"
-      />
-
-      <PushPriming context="alerts" />
-
-      <Button
-        label={t("alerts.reportHazard")}
-        variant="secondary"
-        onPress={() => router.push("/report")}
-        fullWidth
-        testID="report-cta"
-      />
-
-      {safety ? (
-        <Card style={styles.safetyCard}>
-          <Text style={[styles.safetyTitle, typography.heading]}>{t("alerts.yourArea")}</Text>
-          <Text style={[styles.body, typography.body]}>
-            {safety?.overall_level_name ?? t("alerts.unknown")}
-            {safety?.overall_level >= 0
-              ? t(RISK_LEVEL_KEYS[safety.overall_level])
-              : t("alerts.insufficientData")}
-          </Text>
-          {safety?.disclaimer ? (
-            <Text style={[styles.muted, typography.caption]}>{safety.disclaimer}</Text>
-          ) : null}
-        </Card>
-      ) : null}
-
+    <Screen scroll={false} contentStyle={styles.screen}>
       <FlatList
         data={warnings}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <GlassHero
+              icon="shield-checkmark-outline"
+              title={t("alerts.title")}
+              subtitle={t("alerts.subtitle")}
+            />
+            <Card style={styles.controls}>
+              <Button
+                label={t("alerts.live")}
+                variant="ghost"
+                onPress={() => router.push("/alerts/live")}
+                testID="go-live"
+              />
+              <View style={styles.chips}>
+                <Chip
+                  label={t("alerts.status.active")}
+                  selected={status === "Active"}
+                  onPress={() => {
+                    setStatus("Active");
+                    setOffset(0);
+                  }}
+                  tone="brand"
+                />
+                <Chip
+                  label={t("common.all")}
+                  selected={status === "all"}
+                  onPress={() => {
+                    setStatus("all");
+                    setOffset(0);
+                  }}
+                />
+                {SEVERITIES.map((s) => (
+                  <Chip
+                    key={s}
+                    label={t(levelKey(s))}
+                    selected={severity === s}
+                    onPress={() => {
+                      setSeverity(severity === s ? undefined : s);
+                      setOffset(0);
+                    }}
+                    tone={
+                      s === "Critical" || s === "High"
+                        ? "danger"
+                        : s === "Low"
+                          ? "brand"
+                          : "warning"
+                    }
+                  />
+                ))}
+              </View>
+
+              <Button
+                label={t("alerts.checkArea")}
+                variant="secondary"
+                onPress={onCheckMyArea}
+                fullWidth
+                testID="check-my-area"
+              />
+
+              <Button
+                label={t("alerts.reportHazard")}
+                variant="secondary"
+                onPress={() => router.push("/report")}
+                fullWidth
+                testID="report-cta"
+              />
+            </Card>
+            <PushPriming context="alerts" />
+
+            {safety ? (
+              <Card style={styles.safetyCard}>
+                <Text style={[styles.safetyTitle, typography.heading]}>{t("alerts.yourArea")}</Text>
+                <Text style={[styles.body, typography.body]}>
+                  {RISK_LEVEL_KEYS[safety.overall_level]
+                    ? t(RISK_LEVEL_KEYS[safety.overall_level])
+                    : t("alerts.insufficientData")}
+                </Text>
+                {safety?.disclaimer ? (
+                  <Text style={[styles.muted, typography.caption]}>{safety.disclaimer}</Text>
+                ) : null}
+              </Card>
+            ) : null}
+          </View>
+        }
         showsVerticalScrollIndicator={false}
-        onEndReached={onLoadMore}
-        onEndReachedThreshold={0.4}
         refreshControl={
           <RefreshControl
             refreshing={warningsQuery.isRefetching}
@@ -181,10 +205,7 @@ export default function AlertsScreen() {
               onAction={() => void warningsQuery.refetch()}
             />
           ) : (
-            <EmptyState
-              title={t("alerts.empty")}
-              message={t("alerts.notifyChange")}
-            />
+            <EmptyState title={t("alerts.empty")} message={t("alerts.notifyChange")} />
           )
         }
         renderItem={({ item }) => (
@@ -201,7 +222,9 @@ export default function AlertsScreen() {
               </Text>
               <Chip
                 label={t(levelKey(item.severity), { defaultValue: item.severity })}
-                tone={item.severity === "Critical" || item.severity === "High" ? "danger" : "warning"}
+                tone={
+                  item.severity === "Critical" || item.severity === "High" ? "danger" : "warning"
+                }
               />
             </View>
             <Text style={[styles.description, typography.body]} numberOfLines={3}>
@@ -229,15 +252,24 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: { paddingBottom: 0 },
+  header: { gap: spacing.md },
+  controls: { backgroundColor: colors.glass.panel, gap: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   safetyCard: { backgroundColor: colors.brand[50], borderColor: colors.brand[200] },
   safetyTitle: { color: colors.ink[900], marginBottom: spacing.xs },
   list: { gap: spacing.lg, paddingBottom: spacing.xxl },
   rail: { borderLeftWidth: 6, paddingLeft: spacing.md },
-  headRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
-  title: { color: colors.ink[900], flex: 1 },
+  headRow: { gap: spacing.sm },
+  title: { color: colors.ink[900] },
   description: { color: colors.ink[700], marginTop: spacing.xs },
-  footRow: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.sm },
+  footRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    justifyContent: "space-between",
+    marginTop: spacing.sm,
+  },
   meta: { color: colors.ink[500], ...typography.caption },
   body: { color: colors.ink[700] },
   muted: { color: colors.ink[500], marginTop: spacing.xs },

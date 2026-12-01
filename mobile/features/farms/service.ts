@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost } from "@/core/api";
+import { ApiError, apiDelete, apiGet, apiPost } from "@/core/api";
 import {
   normalizeAvailabilityMonth,
   normalizeBooking,
@@ -79,11 +79,21 @@ export const farmService = {
   },
 
   /** Month calendar for the date picker (CS-E). */
-  async availabilityMonth(slug: string, month: string): Promise<AvailabilityMonth> {
-    const res = await apiGet(`/farms/${encodeURIComponent(slug)}/availability`, {
-      query: { month },
-    });
-    return normalizeAvailabilityMonth(res.data);
+  async availabilityMonth(slug: string, month: string): Promise<AvailabilityMonth | null> {
+    try {
+      const res = await apiGet(`/farms/${encodeURIComponent(slug)}/availability`, {
+        query: { month },
+      });
+      return normalizeAvailabilityMonth(res.data);
+    } catch (error) {
+      // Older deployments only support range checks. The picker can still
+      // open, but must confirm the selected stay with availabilityWindow.
+      if (error instanceof ApiError && error.status === 400 &&
+          /^checkIn and checkOut query params are required\.?$/i.test(error.message.trim())) {
+        return null;
+      }
+      throw error;
+    }
   },
 
   /** Seat availability for a stay window. */

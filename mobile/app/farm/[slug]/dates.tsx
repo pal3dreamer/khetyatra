@@ -74,6 +74,15 @@ export default function DatesScreen() {
 
   const nights = checkIn && checkOut ? bookingNights(checkIn, checkOut) : 0;
   const rate = farmQuery.data?.pricePerNight ?? 0;
+  const hasStay = !!slug && !!checkIn && !!checkOut && checkIn >= todayISO() && nights > 0;
+  const availabilityQuery = useQuery({
+    queryKey: ["farm", slug, "availability-window", checkIn, checkOut],
+    queryFn: () => farmService.availabilityWindow(String(slug), checkIn!, checkOut!),
+    enabled: hasStay,
+    staleTime: 0,
+  });
+  const seats = availabilityQuery.data?.availableSeats;
+  const maxGuests = hasStay ? seats ?? 0 : farmQuery.data?.maxGuests ?? 0;
 
   // A local prediction only — the hold returns the authoritative quote.
   const predicted = useMemo(
@@ -81,10 +90,11 @@ export default function DatesScreen() {
     [nights, rate, guests]
   );
 
-  const canHold = !!(farmQuery.data?.id && checkIn && checkOut && nights > 0);
+  const canHold = !!farmQuery.data?.id && hasStay && availabilityQuery.isSuccess &&
+    !availabilityQuery.isFetching && guests <= maxGuests;
 
   const onHold = async () => {
-    if (!farmQuery.data?.id || !checkIn || !checkOut) return;
+    if (!canHold || holding || !farmQuery.data?.id || !checkIn || !checkOut) return;
     setHolding(true);
     try {
       const result = await bookingService.hold({
@@ -109,6 +119,7 @@ export default function DatesScreen() {
       if (err instanceof ApiError && err.status === 409) {
         toast.error(t("dates.holdConflict"));
         void calendarQuery.refetch();
+        void availabilityQuery.refetch();
         setCheckOut(null);
       } else {
         toast.error(humanError(err, t, "dates.holdFailed"));
@@ -165,6 +176,7 @@ export default function DatesScreen() {
         <MonthCalendar
           month={month}
           days={calendarQuery.data?.days ?? []}
+          rangeOnly={calendarQuery.data === null}
           checkIn={checkIn}
           checkOut={checkOut}
           onSelectDay={onSelectDay}
@@ -192,13 +204,20 @@ export default function DatesScreen() {
         ) : null}
       </Card>
 
-      <GuestStepper
+      {hasStay && availabilityQuery.isFetching ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.hint, typography.caption]}>{t("dates.checkingAvailability")}</Text>
+      ) : hasStay && availabilityQuery.isError ? (
+        <Card>
+          <Text style={[styles.body, typography.body]}>{t("dates.availabilityError")}</Text>
+          <Button label={t("common.retry")} variant="secondary" onPress={() => void availabilityQuery.refetch()} />
+        </Card>
+      ) : <GuestStepper
         value={guests}
-        max={farmQuery.data.maxGuests}
+        max={maxGuests}
         onChange={setGuests}
-        hint={farmQuery.data.maxGuests < guests ? t("dates.reduceGuests") : undefined}
+        hint={maxGuests > 0 && maxGuests < guests ? t("dates.reduceGuests") : undefined}
         testID="guest-stepper"
-      />
+      />}
 
       {predicted ? (
         <View style={styles.estimate}>
@@ -218,7 +237,7 @@ export default function DatesScreen() {
         fullWidth
         testID="hold-seats"
       />
-      {!canHold ? (
+      {!hasStay ? (
         <Text style={[styles.hint, typography.caption]}>{t("dates.pickDates")}</Text>
       ) : null}
     </Screen>

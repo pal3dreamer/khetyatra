@@ -34,7 +34,7 @@ export default function ProfileSettingsScreen() {
 
   const onSave = async () => {
     if (!canSave) {
-      setError(firstName.trim() ? "Enter a valid phone number, or leave it empty." : "First name is required.");
+      setError(firstName.trim() ? t("settings.invalidPhone") : t("settings.firstNameRequired"));
       return;
     }
     setSaving(true);

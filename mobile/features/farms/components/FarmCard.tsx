@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { SafetyBadge } from "@/ui/SafetyBadge";
 import { Chip } from "@/ui/Chip";
 import { colors, elevation, fonts, gradients, radius, spacing, typography } from "@/core/theme";
-import { formatINR, type Farm } from "@khetyatra/shared";
+import { formatINR, RISK_LEVELS, type Farm, type RiskLevelCode } from "@khetyatra/shared";
 
 /**
  * A farmstay card in the Explore list — photo-first.
@@ -28,33 +28,30 @@ export function FarmCard({ farm, riskLevel, onPress, testID }: FarmCardProps) {
   const { t } = useTranslation();
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const uri = farm.images?.[0];
+  const risk = riskLevel == null ? undefined : RISK_LEVELS[riskLevel as RiskLevelCode];
   const showImage = !!uri && uri !== failedUri;
   const monogram = (farm.name ?? "").trim().charAt(0).toUpperCase() || "K";
 
   const card = (
     <View style={styles.card} testID={testID}>
       <View style={styles.media}>
+        <LinearGradient colors={gradients.hero} style={styles.image}>
+          <Text style={styles.monogram} accessibilityElementsHidden importantForAccessibility="no">
+            {monogram}
+          </Text>
+        </LinearGradient>
         {showImage ? (
           <Image
             source={{ uri }}
-            style={styles.image}
+            style={[StyleSheet.absoluteFill, styles.photo]}
             resizeMode="cover"
             onError={() => setFailedUri(uri)}
           />
-        ) : (
-          <LinearGradient
-            colors={[...gradients.hero]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.image}
-          >
-            <Text style={styles.monogram}>{monogram}</Text>
-          </LinearGradient>
-        )}
+        ) : null}
         <LinearGradient colors={[...gradients.scrim]} style={styles.scrim} pointerEvents="none" />
         <View style={styles.badgeFloat}>
-          {riskLevel != null ? (
-            <SafetyBadge level={riskLevel as 0 | 1 | 2 | 3} size="sm" />
+          {risk ? (
+            <SafetyBadge level={riskLevel as RiskLevelCode} size="sm" />
           ) : (
             <Chip label={t("farm.noRiskCheck")} />
           )}
@@ -68,13 +65,10 @@ export function FarmCard({ farm, riskLevel, onPress, testID }: FarmCardProps) {
       </View>
 
       <View style={styles.body}>
-        <Text style={[styles.name, typography.heading]} numberOfLines={1}>
-          {farm.name}
-        </Text>
+        <Text style={[styles.name, typography.heading]}>{farm.name}</Text>
 
         <View style={styles.metaRow}>
           <Chip label={t("farm.guests", { max: farm.maxGuests })} />
-          <View style={styles.spacer} />
           <View style={styles.priceRow}>
             <Text style={styles.price}>{formatINR(farm.pricePerNight)}</Text>
             <Text style={[styles.perNight, typography.caption]}>{t("farm.perNight")}</Text>
@@ -83,10 +77,7 @@ export function FarmCard({ farm, riskLevel, onPress, testID }: FarmCardProps) {
 
         {onPress ? (
           <View style={styles.ctaRow}>
-            <Text style={[styles.cta, typography.captionStrong]} onPress={onPress}>
-              {t("farm.viewDetails")}
-            </Text>
-            <Ionicons name="arrow-forward" size={14} color={colors.brand[700]} />
+            <Text style={[styles.cta, typography.captionStrong]}>{t("farm.viewDetails")}</Text>
           </View>
         ) : null}
       </View>
@@ -98,7 +89,13 @@ export function FarmCard({ farm, riskLevel, onPress, testID }: FarmCardProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${farm.name}, ${farm.location}`}
+      accessibilityLabel={[
+        farm.name,
+        farm.location,
+        risk ? `${risk.name}. ${risk.meaning}` : t("farm.noRiskCheck"),
+        formatINR(farm.pricePerNight),
+        t("farm.perNight"),
+      ].join(", ")}
       style={({ pressed }) => ({
         transform: [{ scale: pressed ? 0.98 : 1 }],
         opacity: pressed ? 0.95 : 1,
@@ -118,8 +115,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...elevation.card,
   },
-  media: { height: 158, backgroundColor: colors.brand[900] },
+  media: { aspectRatio: 1.95, backgroundColor: colors.brand[900] },
   image: { flex: 1, alignItems: "center", justifyContent: "center" },
+  photo: { width: "100%", height: "100%" },
   scrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: 84 },
   monogram: {
     fontFamily: fonts.serifBlack,
@@ -135,7 +133,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(16, 22, 16, 0.55)",
+    backgroundColor: colors.glass.onPhoto,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.28)",
     borderRadius: radius.pill,
@@ -143,13 +141,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     maxWidth: "78%",
   },
-  locationText: { ...typography.caption, color: "#FFFFFF", fontSize: 12 },
+  locationText: { ...typography.caption, color: colors.ink.white, flexShrink: 1 },
   body: { padding: spacing.base, gap: spacing.sm },
   name: { color: colors.ink[900] },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  spacer: { flex: 1 },
-  priceRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.xs },
-  price: { fontFamily: fonts.serif, fontSize: 18, color: colors.ink[900] },
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: spacing.xs },
+  price: { ...typography.heading, color: colors.ink[900] },
   perNight: { color: colors.ink[500] },
   ctaRow: {
     flexDirection: "row",

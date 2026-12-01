@@ -1,113 +1,83 @@
-import React from "react";
-import {
-  View,
-  ViewStyle,
-  useColorScheme,
-  Animated,
-  Easing,
-} from "react-native";
-import { colors, spacing, radius, typography, elevation, fonts } from "../core/theme";
-import { Text } from "./Text";
+import React, { useEffect, useRef } from "react";
+import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { colors, radius, spacing, elevation } from "../core/theme";
 
 /**
- * Skeleton Component — Shimmer loading placeholders
- * Creates anticipation for content, improves perceived performance
+ * A shimmering placeholder. A native-driver opacity sweep keeps the shimmer on
+ * the UI thread (no JS-driven animation on a list of 20 rows).
  */
-
-interface SkeletonProps {
-  width?: number | string;
-  height?: number;
-  borderRadius?: number;
-  style?: ViewStyle;
-  testID?: string;
-}
-
 export function Skeleton({
   width = "100%",
   height = 16,
-  borderRadius = theme.radius.sm,
   style,
   testID,
-}: SkeletonProps) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
+}: {
+  width?: number | `${number}%`;
+  height?: number;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const pulse = useRef(new Animated.Value(0.45)).current;
 
-  const shimmer = React.useRef(new Animated.Value(0)).current;
-
-  React.useEffect(() => {
-    const animation = Animated.loop(
+  useEffect(() => {
+    const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(shimmer, {
+        Animated.timing(pulse, {
           toValue: 1,
-          duration: 800,
-          easing: Easing.inOut(Easing.ease),
+          duration: 750,
+          easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-        Animated.timing(shimmer, {
-          toValue: 0,
-          duration: 800,
-          easing: Easing.inOut(Easing.ease),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 750,
+          easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
-    animation.start();
-    return () => animation.stop();
-  }, [shimmer]);
-
-  const opacity = shimmer.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.3, 0.8],
-  });
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
 
   return (
     <Animated.View
       testID={testID}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
-        {
-          width,
-          height,
-          borderRadius,
-          backgroundColor: colors.surfaceVariant,
-          opacity,
-        },
+        styles.skeleton,
+        { width: width as any, height, borderRadius: Math.min(radius.md, height / 2), opacity: pulse },
         style,
       ]}
     />
   );
 }
 
-/**
- * SkeletonCard — Placeholder for card content
- */
-
-export function SkeletonCard({ style }: { style?: ViewStyle }) {
-  const isDark = useColorScheme() === "dark";
-  const colors = isDark ? theme.colors.dark : theme.colors.light;
-
+export function SkeletonCard({ lines = 3, style }: { lines?: number; style?: StyleProp<ViewStyle> }) {
   return (
-    <View
-      style={[
-        {
-          backgroundColor: colors.surface,
-          borderRadius: theme.radius.lg,
-          padding: theme.spacing.base,
-          marginBottom: theme.spacing.md,
-          gap: theme.spacing.md,
-          ...theme.elevation.card,
-        },
-        style,
-      ]}
-    >
-      <Skeleton height={120} borderRadius={theme.radius.md} />
-      <Skeleton height={16} width="80%" />
-      <Skeleton height={14} width="60%" />
-      <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
-        <Skeleton height={32} width="30%" borderRadius={theme.radius.pill} />
-        <Skeleton height={32} width="30%" borderRadius={theme.radius.pill} />
-      </View>
+    <View style={[styles.card, style]}>
+      <Skeleton height={150} style={styles.media} />
+      <Skeleton width="65%" height={20} />
+      {Array.from({ length: lines }).map((_, i) => (
+        <Skeleton key={i} width={i === lines - 1 ? "40%" : "90%"} height={14} />
+      ))}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  skeleton: { backgroundColor: "#EFE8D9" },
+  card: {
+    backgroundColor: colors.ink.white,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.ink[200],
+    padding: spacing.base,
+    gap: spacing.sm,
+    ...elevation.card,
+  },
+  media: { borderRadius: radius.md, marginBottom: spacing.xs, marginHorizontal: -4 },
+});
 
 export default Skeleton;

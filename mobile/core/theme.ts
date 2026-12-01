@@ -1,47 +1,68 @@
 /**
- * Unified theme system - backward compatible with existing code
- * "Sunlit Fields" — warm editorial agrarian identity
+ * Khetyatra's tonal surfaces and type scale.
+ *
+ * Cool mineral surfaces and deep teal give photography room to breathe.
+ * Risk colors are reserved for meaningful advisories.
  */
 
+/** Font families loaded in app/_layout.tsx (see fonts map for the weights). */
+export const fonts = {
+  /** Display serif — headings, prices, numbers that matter. */
+  serif: "Fraunces_700Bold",
+  serifBlack: "Fraunces_900Black",
+  serifSemi: "Fraunces_600SemiBold",
+  /** Geometric sans — body, labels, captions. */
+  sans: "Outfit_400Regular",
+  sansMedium: "Outfit_500Medium",
+  sansSemi: "Outfit_600SemiBold",
+  sansBold: "Outfit_700Bold",
+} as const;
+
 export const colors = {
-  // Brand — deep botanical greens
+  // Brand — deep botanical greens, darker and richer than the web header.
   brand: {
-    50: "#ECF6EF",
-    100: "#D4EBDD",
-    200: "#A9D8BC",
-    300: "#74BF97",
-    400: "#43A475",
-    500: "#248A5B",
-    600: "#18714A",
-    700: "#125A3B",
-    800: "#0E4730",
-    900: "#0A3524",
+    50: "#EAF6F2",
+    100: "#D2ECE4",
+    200: "#AFDCD0",
+    300: "#83C5B7",
+    400: "#51A897",
+    500: "#288877",
+    600: "#146D60",
+    700: "#0D5C51",
+    800: "#114740",
+    900: "#112E2D",
   },
-  // Warm neutrals — limewashed paper canvas
+  // Mineral neutrals.
   ink: {
-    900: "#191B15",
-    700: "#3F4439",
-    500: "#71766A",
-    300: "#D6D0C0",
-    200: "#E7E0CF",
-    100: "#F1EBDD",
-    50: "#FAF6EC",
+    900: "#142726",
+    700: "#384F4D",
+    500: "#526966",
+    300: "#AFBFBD",
+    200: "#D7E4E2",
+    100: "#E6EFEE",
+    50: "#F3F8F7",
     white: "#FFFFFF",
   },
-  // Accents — marigold and chili
+  glass: {
+    panel: "rgba(255,255,255,0.84)",
+    highlight: "rgba(255,255,255,0.20)",
+    onPhoto: "rgba(12,35,35,0.86)",
+    onDark: "#E1F2EF",
+  },
+  // Accents — marigold fields and chili heat.
   accent: {
     marigold: "#F2A93B",
     saffron: "#E8890C",
     chili: "#D6482B",
     sky: "#2E7DD1",
   },
-  // Risk levels
+  // Risk levels — D14: colour is never the only signal, always paired with a word.
   risk: {
     green: "#18714A",
     greenBg: "#E7F4EB",
-    yellow: "#C26A00",
+    yellow: "#8B4900",
     yellowBg: "#FCF3DF",
-    orange: "#D9541F",
+    orange: "#A73B13",
     orangeBg: "#FCEDE2",
     red: "#C62F24",
     redBg: "#FBEAE7",
@@ -49,21 +70,26 @@ export const colors = {
   // Semantic
   danger: "#C62F24",
   dangerBg: "#FBEAE7",
-  warning: "#C26A00",
+  warning: "#8B4900",
   warningBg: "#FCF3DF",
   success: "#18714A",
   successBg: "#E7F4EB",
   info: "#1F6FD0",
   infoBg: "#E9F1FC",
   overlay: "rgba(16, 20, 14, 0.58)",
-};
+} as const;
 
+/** Signature gradients — heroes, primary buttons, monogram fallbacks. */
 export const gradients = {
-  primary: ["#22915E", "#0E4A31"] as const,
-  hero: ["#155E3B", "#0A3524"] as const,
-  heat: ["#E8722C", "#C62F24"] as const,
+  /** Primary buttons and floating actions. */
+  primary: ["#146D60", "#114740"] as const,
+  /** Dark heroes: warning detail, image fallbacks, avatars. */
+  hero: ["#226E67", "#112E2D"] as const,
+  /** Warm heat — critical severity moments. */
+  heat: ["#AD3934", "#802321"] as const,
+  /** Image scrim: transparent → deep shade for text over photos. */
   scrim: ["rgba(10, 20, 14, 0)", "rgba(10, 20, 14, 0.78)"] as const,
-};
+} as const;
 
 export const spacing = {
   xxs: 2,
@@ -75,7 +101,7 @@ export const spacing = {
   xl: 24,
   xxl: 32,
   xxxl: 48,
-};
+} as const;
 
 export const radius = {
   sm: 8,
@@ -84,32 +110,21 @@ export const radius = {
   xl: 26,
   xxl: 34,
   pill: 999,
-};
-
-export const fonts = {
-  serif: "Fraunces_700Bold",
-  serifBlack: "Fraunces_900Black",
-  serifSemi: "Fraunces_600SemiBold",
-  sans: "Outfit_400Regular",
-  sansMedium: "Outfit_500Medium",
-  sansSemi: "Outfit_600SemiBold",
-  sansBold: "Outfit_700Bold",
 } as const;
 
+/**
+ * Type scale. Headings are Fraunces (warm, editorial); everything read as
+ * prose or UI chrome is Outfit. Weight lives in the family name, so no
+ * `fontWeight` — RN cannot resolve weights for @expo-google-fonts families.
+ */
 export const typography = {
-  display: { fontSize: 32, lineHeight: 38, fontFamily: fonts.serif },
-  title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.serif },
-  heading: { fontSize: 19, lineHeight: 25, fontFamily: fonts.serif },
-  heading2: { fontSize: 18, lineHeight: 24, fontFamily: fonts.serifSemi },
-  heading3: { fontSize: 16, lineHeight: 22, fontFamily: fonts.serifSemi },
-  body: { fontSize: 15, lineHeight: 23, fontFamily: fonts.sans },
-  bodyBold: { fontSize: 15, lineHeight: 23, fontFamily: fonts.sansSemi },
-  bodyStrong: { fontSize: 15, lineHeight: 23, fontFamily: fonts.sansSemi },
-  bodySmall: { fontSize: 13, lineHeight: 20, fontFamily: fonts.sans },
+  display: { fontSize: 34, lineHeight: 40, fontFamily: fonts.sansBold },
+  title: { fontSize: 25, lineHeight: 31, fontFamily: fonts.sansSemi },
+  heading: { fontSize: 20, lineHeight: 26, fontFamily: fonts.sansSemi },
+  body: { fontSize: 16, lineHeight: 24, fontFamily: fonts.sans },
+  bodyStrong: { fontSize: 16, lineHeight: 24, fontFamily: fonts.sansSemi },
   caption: { fontSize: 13, lineHeight: 18, fontFamily: fonts.sans },
   captionStrong: { fontSize: 13, lineHeight: 18, fontFamily: fonts.sansSemi },
-  label: { fontSize: 13, lineHeight: 18, fontFamily: fonts.sansSemi },
-  labelSmall: { fontSize: 11, lineHeight: 16, fontFamily: fonts.sans },
   overline: {
     fontSize: 11,
     lineHeight: 14,
@@ -117,7 +132,7 @@ export const typography = {
     letterSpacing: 1.2,
     textTransform: "uppercase" as const,
   },
-};
+} as const;
 
 export const elevation = {
   card: {
@@ -134,6 +149,7 @@ export const elevation = {
     shadowOffset: { width: 0, height: 12 },
     elevation: 10,
   },
+  /** Bars that float above content (tab bar, sticky footers). */
   float: {
     shadowColor: "#2A2416",
     shadowOpacity: 0.12,
@@ -141,9 +157,10 @@ export const elevation = {
     shadowOffset: { width: 0, height: -6 },
     elevation: 16,
   },
-};
+} as const;
 
-export const HIT_SIZE = 44;
+/** Minimum touch target — 44pt is the iOS HIG / Material minimum. */
+export const HIT_SIZE = 48;
 
 export const theme = { colors, spacing, radius, typography, elevation, fonts, gradients, HIT_SIZE };
 export type Theme = typeof theme;

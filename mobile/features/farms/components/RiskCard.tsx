@@ -68,7 +68,6 @@ const HAZARD_KEYS: Record<HazardType, string> = {
 
 export function RiskCard({
   overallLevel,
-  overallName,
   confidence,
   hazards,
   disclaimer,
@@ -85,21 +84,11 @@ export function RiskCard({
   // -1 means "beyond the forecast horizon" — never render it as Green.
   const insufficient = overallLevel === -1;
   const level = insufficient ? 0 : (overallLevel as RiskLevelCode);
-  const descriptor = RISK_LEVELS[level];
-  const levelName = insufficient
-    ? t("risk.insufficientData")
-    : (overallName ??
-      (descriptor
-        ? t(`risk.levelNames.${descriptor.name.toLowerCase()}`)
-        : t("risk.unknown")));
-
   return (
     <View style={styles.card} testID={testID}>
       <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={[styles.title, typography.heading]}>{t("risk.title")}</Text>
-          {horizonLabel ? <Text style={[styles.horizon, typography.caption]}>{horizonLabel}</Text> : null}
-        </View>
+        <Text accessibilityRole="header" style={[styles.title, typography.heading]}>{t("risk.title")}</Text>
+        {horizonLabel ? <Text style={[styles.horizon, typography.caption]}>{horizonLabel}</Text> : null}
         {insufficient ? (
           <View style={styles.insufficientBadge}>
             <Text style={[styles.insufficientText, typography.captionStrong]}>
@@ -200,11 +189,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     ...elevation.card,
   },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  headerText: { flex: 1 },
+  header: { gap: spacing.sm },
   title: { color: colors.ink[900] },
-  horizon: { color: colors.ink[500], marginTop: spacing.xxs },
+  horizon: { color: colors.ink[500] },
   insufficientBadge: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
     backgroundColor: colors.ink[100],
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
@@ -220,8 +210,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     gap: spacing.xxs,
   },
-  hazardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  hazardName: { color: colors.ink[900], ...typography.bodyStrong, flex: 1 },
+  hazardHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  hazardName: { color: colors.ink[900], ...typography.bodyStrong, flexShrink: 1 },
   hazardMissing: { color: colors.ink[500] },
   hazardLevelName: { color: colors.ink[500] },
   reason: { color: colors.ink[700] },
