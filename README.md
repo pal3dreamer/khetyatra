@@ -1,6 +1,8 @@
-# 🌾 AgroSafe Travel — Disaster-Resilient Agrotourism Platform
+# 🌾 Khetyatra (AgroSafe Travel) — Disaster-Resilient Agrotourism Platform
 
 > **Safe, verified farmstays in hazard-prone terrain (Himalayas, Western Ghats, Coastal Belts) with deterministic multi-hazard intelligence, automated financial escrow, and AI-assisted disaster response.**
+>
+> **Khetyatra** (खेत = farm, यात्रा = journey) is the consumer brand for the web and native mobile apps; **AgroSafe** remains the platform codename.
 
 [![Node.js Version](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933?logo=node.js)](https://nodejs.org)
 [![Next.js](https://img.shields.io/badge/Next.js-15.5.2-black?logo=next.js)](https://nextjs.org)
@@ -9,6 +11,7 @@
 [![Razorpay](https://img.shields.io/badge/Razorpay-UPI%20%7C%20Cards%20%7C%20Escrow-0C2340?logo=razorpay)](https://razorpay.com)
 [![Gemini AI](https://img.shields.io/badge/Google%20Gemini-Vision%20AI-8E75B2?logo=google)](https://ai.google.dev)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%2015-3ECF8E?logo=supabase)](https://supabase.com)
+[![Expo](https://img.shields.io/badge/Expo%2058-React%20Native%200.88-000020?logo=expo)](https://expo.dev)
 
 ---
 
@@ -62,7 +65,8 @@ The platform operates on seven non-negotiable architectural invariants:
 | **AI / Vision** | Google Gemini 2.5 Flash Vision (`@google/genai` SDK) with heuristic visual fallback |
 | **Payments** | Razorpay Node.js SDK (UPI, PhonePe, Google Pay, Paytm, RuPay, Netbanking, Cards) + HMAC-SHA256 Webhook Verification |
 | **External Feeds** | Open-Meteo API (16-day numerical weather), GloFAS (River discharge), NDMA SACHET (CAP 1.2 XML), IMD (District color warnings & nowcasts), NASA POWER (10-year climatology) |
-| **DevOps** | Docker, Docker Compose, Multi-Stage Alpine Builds, Healthcheck Probes |
+| **Mobile** | Expo 58 / React Native 0.88, Expo Router, TypeScript, TanStack Query + Zustand, native Razorpay SDK, expo-notifications, camera + GPS, English/Hindi i18n |
+| **DevOps** | Docker, Docker Compose, Multi-Stage Alpine Builds, Healthcheck Probes, GitHub Actions, EAS Build |
 
 ---
 
@@ -147,8 +151,8 @@ Run both the frontend and backend in isolated, health-checked containers with a 
 
 ```bash
 # 1. Clone the repository
-git clone git@github-personal:gavendra15s/Agro-full.git
-cd Agro-full
+git clone git@github.com:pal3dreamer/khetyatra.git
+cd khetyatra
 
 # 2. Configure environment variables (pre-filled with working defaults)
 cp backend/.env.example backend/.env
@@ -214,14 +218,14 @@ The database setup supports two operating modes:
 ### Running Migrations and Seeding on Live Supabase
 
 1. Open your **Supabase Dashboard → SQL Editor**.
-2. Run [`backend/supabase/schema.sql`](file:///media/shashi/New-Volume/Agro-full/backend/supabase/schema.sql) — sets up the core tables (`users`, `farms`, `bookings`, `payments`, `warnings`, `escrows`).
-3. Run [`backend/supabase/migrations/003_system_architecture_upgrade.sql`](file:///media/shashi/New-Volume/Agro-full/backend/supabase/migrations/003_system_architecture_upgrade.sql) — creates multi-hazard tables (`farm_static_profile`, `official_alerts`, `hazard_scores`, `incident_reports`, `report_signals`, `moderation_actions`, `alert_deliveries`).
+2. Run [`backend/supabase/schema.sql`](./backend/supabase/schema.sql) — sets up the core tables (`users`, `farms`, `bookings`, `payments`, `warnings`, `escrows`).
+3. Run the migrations in order: [`003_system_architecture_upgrade.sql`](./backend/supabase/migrations/003_system_architecture_upgrade.sql) (multi-hazard tables), [`004_auth_and_devices.sql`](./backend/supabase/migrations/004_auth_and_devices.sql) (refresh sessions, profiles, devices), [`005_push_delivery_status.sql`](./backend/supabase/migrations/005_push_delivery_status.sql) (push delivery tracking).
 4. Run the seed script via terminal:
    ```bash
    cd backend
    npm run seed
    ```
-   *Or paste [`backend/supabase/seed.sql`](file:///media/shashi/New-Volume/Agro-full/backend/supabase/seed.sql) into the Supabase SQL Editor.*
+   *Or paste [`backend/supabase/seed.sql`](./backend/supabase/seed.sql) into the Supabase SQL Editor.*
 
 ### Pre-Seeded Test Accounts
 
@@ -377,14 +381,14 @@ npx tsx src/scripts/testGemini.ts
 
 ## 🧪 Automated Verification Test Suites
 
-The repository includes comprehensive automated test suites guarding every critical invariant.
+The repository includes comprehensive automated test suites guarding every critical invariant. From the repository root, `npm test` runs all three layers (shared checks, mobile Jest suites, backend suites).
 
 ### 1. Run Complete Backend Unit & Invariant Tests
 ```bash
 cd backend
 npm test
 ```
-**Test Coverage (26 tests, 16 suites — 100% passing)**:
+**Test Coverage (100 tests, 46 suites — 100% passing)**:
 - **Disaster-Aware Booking & Hold Engine**: Pricing maths, 15-minute seat holds, zero-fee weather rescheduling.
 - **Payment Gateway & Webhook Signature Suite**: Razorpay HMAC-SHA256 signature verification, rawBuffer vs string support, tampering rejection.
 - **Path B 7-Factor Photo Verification**: Credibility scoring, GPS mismatch penalties, 100-point invariant cap, Gemini AI vision fallback.
@@ -406,11 +410,10 @@ npm run check
 
 ### 4. Run TypeScript Type & Lint Checks
 ```bash
-# Backend lint
-cd backend && npm run lint
-
-# Frontend lint
-cd frontend && npm run lint
+# From the repository root — shared + mobile + backend
+npm run typecheck
+npm run lint
+npm test
 ```
 
 ---
@@ -449,74 +452,53 @@ cd frontend && npm run lint
 ## 📁 Repository Structure
 
 ```
-Agro-full/
-├── README.md                               # Master system documentation & test runbook
+khetyatra/
+├── README.md                               # This document — setup, testing, and runbook
+├── LICENSE                                 # MIT license
 ├── docker-compose.yml                      # Unified multi-container Docker orchestration
 ├── SYSTEM_UPGRADE_MANUAL.md                # Engineering architecture upgrade manual
 ├── CORE_ARCHITECTURE_AND_PINPOINT_FAQ.md   # Architectural design FAQ & invariant rules
 │
 ├── backend/                                # Node.js / Express / TypeScript API server
 │   ├── Dockerfile                          # Multi-stage production container build
-│   ├── .dockerignore                       # Container build exclusions
 │   ├── .env.example                        # Template environment variables
-│   ├── package.json                        # Backend dependencies & test scripts
 │   ├── src/
-│   │   ├── adapters/                       # External meteorological & alert adapters
-│   │   │   ├── baseAdapter.ts              # Resilient base adapter with circuit breaker
-│   │   │   ├── openMeteoAdapter.ts         # Weather & GloFAS river discharge
-│   │   │   ├── sachetAdapter.ts            # NDMA SACHET CAP 1.2 XML feed
-│   │   │   ├── imdAdapter.ts               # IMD district color advisories & nowcasts
-│   │   │   └── powerAdapter.ts             # NASA POWER 10-year climatology
+│   │   ├── adapters/                       # Weather, SACHET, IMD and NASA POWER feeds
 │   │   ├── config/                         # Environment & Supabase database loaders
 │   │   ├── controllers/                    # Route handlers (farms, bookings, payments, etc.)
 │   │   ├── routes/                         # Express API route declarations
-│   │   ├── scripts/                        # Database seed, admin generator, & Gemini test
 │   │   ├── services/
-│   │   │   ├── alertEngine/                # Path A official alerts & Path B photo verification
-│   │   │   │   ├── aiVision.ts             # Google Gemini 2.5 Flash Vision classifier
-│   │   │   │   ├── officialAlerts.ts       # CAP 1.2 spatial polygon matcher & broadcaster
-│   │   │   │   └── photoVerification.ts    # 7-factor credibility scoring engine
-│   │   │   ├── riskEngine/                 # Multi-hazard deterministic rule engines
-│   │   │   │   ├── landslide.ts            # Rain + slope + soil moisture
-│   │   │   │   ├── flood.ts                # River discharge + river distance
-│   │   │   │   ├── cyclone.ts              # Wind gust + coastal proximity
-│   │   │   │   ├── heat.ts                 # Rothfusz Heat Index equation
-│   │   │   │   ├── thunderstorm.ts         # IMD Doppler nowcasts
-│   │   │   │   └── fusion.ts               # Multi-hazard aggregator & invariant enforcer
+│   │   │   ├── alertEngine/                # Official alerts & 7-factor photo verification
+│   │   │   ├── riskEngine/                 # 5 deterministic hazard rule engines + fusion
 │   │   │   ├── backgroundJobs.ts           # Cron scheduler for feeds & hold release
 │   │   │   ├── bookingService.ts           # 15-min hold engine & weather rebooking
 │   │   │   └── paymentService.ts           # Razorpay order, webhook, & Escrow Vault
-│   │   ├── tests/                          # 26 automated unit & invariant tests
-│   │   ├── test_system_e2e.ts              # End-to-end full system simulation
+│   │   ├── tests/                          # Backend unit, authz, and contract suites
 │   │   └── server.ts                       # Express bootstrap & background worker launch
 │   └── supabase/
 │       ├── schema.sql                      # Canonical PostgreSQL database schema
 │       ├── seed.sql                        # Default test farms, users, & safety records
-│       └── migrations/
-│           └── 003_system_architecture_upgrade.sql # Multi-hazard migration
+│       └── migrations/                     # 001–005 (razorpay, capacity, hazards, auth, push)
 │
-├── frontend/                               # Next.js 15 Standalone Web Application
+├── frontend/                               # Next.js 15 web application
 │   ├── Dockerfile                          # Multi-stage standalone container build
-│   ├── .dockerignore                       # Frontend container build exclusions
-│   ├── next.config.ts                      # Standalone output & remote image configuration
-│   ├── package.json                        # Frontend dependencies & check scripts
 │   └── src/
-│       ├── app/
-│       │   ├── (site)/                     # Authenticated layout & primary pages
-│       │   │   ├── admin/page.tsx          # Moderation desk, CAP simulation, feed health
-│       │   │   ├── bookings/page.tsx       # Booking history, "I'm Safe", weather rebooking
-│       │   │   ├── checkout/page.tsx       # 15-min hold countdown & Razorpay gateway
-│       │   │   ├── farms/[slug]/page.tsx   # Farm details, multi-hazard card, booking
-│       │   │   └── report/page.tsx         # Citizen hazard photo upload & live camera
-│       │   └── layout.tsx                  # Root HTML shell & Tailwind v4 theme
-│       ├── components/                     # Reusable UI & feature components
-│       │   ├── farm/risk-card.tsx          # Multi-hazard safety badge & horizon breakdown
-│       │   ├── farm/booking-card.tsx       # Date selector & 15-min hold initiator
-│       │   └── report/report-form.tsx      # Hazard reporting form with camera toggle
-│       └── lib/
-│           ├── api.ts                      # Typed client calling backend API with fallback
-│           ├── types.ts                    # TypeScript domain definitions
-│           └── pricing.ts                  # Shared deterministic pricing math
+│       ├── app/(site)/                     # Admin, bookings, checkout, farms, report
+│       ├── components/                     # Farm, risk-card, booking and report UI
+│       └── lib/                            # API client, types, pricing maths
+│
+├── shared/                                 # @khetyatra/shared — domain types, pricing,
+│                                           # risk vocabulary, locations, normalizers
+├── mobile/                                 # @khetyatra/mobile — Expo / React Native app
+│   ├── app/                                # Expo Router screens (tabs, auth, farm, alerts…)
+│   ├── core/                               # API client, auth store, theme, i18n (en/hi)
+│   ├── features/                           # Booking, farms, alerts, push, host, admin
+│   ├── ui/                                 # Shared primitives (Button, Card, Screen…)
+│   ├── e2e/                                # Maestro flows + push test checklist
+│   ├── __tests__/                          # Jest + React Native Testing Library suites
+│   └── android/ ios/                       # Generated locally by `expo prebuild` (gitignored)
+│
+├── docs/mobile/                            # Mobile plan, architecture, flows, roadmap, APK notes
 └── spec_docs/                              # Core technical requirements (00 through 08)
 ```
 
@@ -562,6 +544,24 @@ a physical device needs your LAN address.
 | 3 | Guest journey — search → dates → hold → Razorpay checkout | ✅ |
 | 4 | Alerts, hazard reporting, push *(device gates pending)* | ✅ |
 | 5 | Host + admin consoles *(device gates pending)* | ✅ |
+| 6 | Offline, Hindi/English copy, accessibility audit, polish *(store assets and device matrix pending)* | 🚧 |
+
+The v1 UI is the **Sunlit Fields** design system: tonal surfaces, deep botanical greens, Fraunces/Outfit typography, gradient actions, a floating tab bar, and risk cards that always pair colour with a word (per safety invariant D14). All user-facing copy is localized in English and Hindi; the mobile test suite enforces key parity between the two bundles.
+
+### Android test APK
+
+The test build embeds the API URL at bundle time from `mobile/.env.local` and does not need Metro or a LAN connection:
+
+```bash
+cd mobile
+EXPO_PUBLIC_API_URL=https://your-api.example/api npx expo prebuild --platform android --no-install
+cd android
+./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+# Output: mobile/android/app/build/outputs/apk/release/app-release.apk
+adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
+```
+
+It is a sideloadable arm64 test artifact signed with Expo's development key, not a Play Store release. See [`docs/mobile/05_android_test_build.md`](./docs/mobile/05_android_test_build.md) for the device checklist and the current backend-deployment caveat: the public deployment must be updated from this branch before push, uploads, calendar, and payment flows can be verified end-to-end.
 
 ### Checks
 
@@ -579,12 +579,13 @@ and the phased delivery roadmap — lives in [`docs/mobile/`](./docs/mobile/READ
 - [`02_app_architecture.md`](./docs/mobile/02_app_architecture.md) — Expo stack, repo workspaces (`shared/` + `mobile/`), design system, reuse map
 - [`03_screen_flows.md`](./docs/mobile/03_screen_flows.md) — screen inventory per role and critical flows
 - [`04_delivery_roadmap.md`](./docs/mobile/04_delivery_roadmap.md) — phases, gates, testing, CI/CD, store launch
+- [`05_android_test_build.md`](./docs/mobile/05_android_test_build.md) — local APK build, deployment compatibility, remaining work
 
-The web frontend stays frozen (bugfixes only) while Phases 1–4 are in progress; the
-backend only receives **additive** API changes so the web app keeps working unchanged.
+The web frontend stayed frozen (bugfixes only) through Phases 1–4; the backend receives
+**additive** API changes so the web app keeps working unchanged.
 
 ---
 
 ## 📜 License
 
-This project is licensed under the MIT License — see the repository root for details. Developed for high-altitude rural farmstay safety and disaster risk reduction.
+This project is licensed under the [MIT License](./LICENSE). Developed for high-altitude rural farmstay safety and disaster risk reduction.
